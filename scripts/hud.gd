@@ -16,7 +16,6 @@ var _btn_fire: Button
 var _btn_ram_gate: Button
 var _btn_ladder: Button
 var _btn_oil: Button
-var _btn_wait: Button
 var _btn_end: Button
 var _menu_overlay: PanelContainer
 var _stats_label: Label
@@ -348,15 +347,6 @@ func _build_ui() -> void:
 	_btn_oil.pressed.connect(func(): _gs.boiling_oil_selected())
 	bot_hbox.add_child(_btn_oil)
 
-	_btn_wait = Button.new()
-	_btn_wait.text = "Wait"
-	_btn_wait.icon = load("res://assets/icons/action_wait.svg")
-	_btn_wait.expand_icon = true
-	_btn_wait.custom_minimum_size = Vector2(80, 44)
-	_style_button(_btn_wait, Color(0.32, 0.34, 0.38))
-	_btn_wait.pressed.connect(func(): _gs.wait_selected())
-	bot_hbox.add_child(_btn_wait)
-
 	var btn_prev := Button.new()
 	btn_prev.text = "◀"
 	btn_prev.custom_minimum_size = Vector2(44, 44)
@@ -518,7 +508,6 @@ func _fill_codex(tab: String) -> void:
 			["ram", "Ram Gate", "Oak Ram batters adjacent intact gate tiles until breached."],
 			["ladder", "Ladder", "Raises a siege ladder against an adjacent intact wall."],
 			["oil", "Boiling Oil", "Defenders pour boiling oil on besiegers in front of the gate."],
-			["wait", "Wait", "Ends this unit's turn immediately."],
 			["end_turn", "End Turn", "Passes control to the opposing side."],
 		]
 		for e in action_entries:
@@ -600,7 +589,6 @@ func _refresh() -> void:
 		_btn_ram_gate.visible = false
 		_btn_ladder.visible = false
 		_btn_oil.visible = false
-		_btn_wait.disabled = true
 		return
 
 	var ammo_txt := " | Arrows %d/%d" % [u.ammo, u.max_ammo] if u.ammo >= 0 else ""
@@ -641,5 +629,4 @@ func _refresh() -> void:
 				enemy_at_gate = true
 				break
 	_btn_oil.visible = can_act and _gs.role == "defender" and enemy_at_gate
-	_btn_wait.visible = can_act
 	_btn_wait.disabled = not can_act

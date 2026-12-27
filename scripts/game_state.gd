@@ -5,6 +5,7 @@ signal state_changed
 signal visibility_updated
 signal floating_text(x: int, y: int, text: String, kind: String)
 signal attack_played(attacker_id: String, attacker_cls: String, from_pos: Vector2i, to_pos: Vector2i)
+signal unit_focused(x: int, y: int)
 signal event_message(title: String, body: String)
 signal log_added(entry: String)
 signal battle_ended(result: String, turns: int)
@@ -213,6 +214,8 @@ func select_tile(x: int, y: int) -> void:
 		_recompute_visibility()
 		_refresh_selection_overlays()
 		_check_victory()
+		if sel.mov_left <= 0 and not sel.acted:
+			_check_auto_finish(sel)
 		emit_signal("state_changed")
 		return
 
@@ -328,7 +331,52 @@ func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	_recompute_visibility()
 	_refresh_selection_overlays()
 	_check_victory()
+	_auto_select_next()
 	emit_signal("state_changed")
+
+func _has_other_action(u: Dictionary) -> bool:
+	if attack_targets.size() > 0 or heal_targets.size() > 0:
+		return true
+	if u.cls == "ram" and gate_hp > 0:
+		for g: Vector2i in GameLogic.GATE_TILES:
+			if GameLogic.manhattan(Vector2i(u.x, u.y), g) == 1:
+				return true
+	if u.cls == "catapult" and gate_hp > 0 and u.ammo != 0:
+		for g: Vector2i in GameLogic.GATE_TILES:
+			var gd := GameLogic.manhattan(Vector2i(u.x, u.y), g)
+			if gd >= u.min_range and gd <= u.max_range:
+				return true
+	if u.faction == "player" and u.cls != "ram" and u.cls != "catapult":
+		for d: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+			var nx: int = u.x + d.x
+			var ny: int = u.y + d.y
+			if GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" and not ladders.has(GameLogic.tile_key(nx, ny)):
+				return true
+	if role == "defender":
+		for eu in units:
+			if eu.hp > 0 and eu.faction == "player" and eu.y >= 4 and eu.y <= 5 and eu.x >= 4 and eu.x <= 7:
+				return true
+	if u.bandages > 0 and (u.hp < u.max_hp or u.bleeding):
+		return true
+	if u.cls == "archer" and u.ammo != 0:
+		return true
+	return false
+
+func _check_auto_finish(u: Dictionary) -> void:
+	if _has_other_action(u):
+		return
+	u.braced = true
+	u.acted = true
+	u.stamina = min(100, u.stamina + 15)
+	u.morale = min(100, u.morale + 5)
+	emit_signal("floating_text", u.x, u.y, "AUTO BRACE", "buff")
+	add_log("%s auto-braces (no actions left)." % u.name)
+	_auto_select_next()
+
+func _auto_select_next() -> void:
+	var nxt = cycle_ready_unit(1)
+	if nxt != null:
+		emit_signal("unit_focused", nxt.x, nxt.y)
 
 func brace_selected() -> void:
 	var sel = get_selected_unit()
@@ -339,7 +387,9 @@ func brace_selected() -> void:
 	sel.stamina = min(100, sel.stamina + 15)
 	sel.morale = min(100, sel.morale + 5)
 	emit_signal("floating_text", sel.x, sel.y, "BRACED", "buff")
+	add_log("%s braces." % sel.name)
 	_refresh_selection_overlays()
+	_auto_select_next()
 	emit_signal("state_changed")
 
 func heal_selected() -> void:
@@ -369,6 +419,7 @@ func overwatch_selected() -> void:
 	sel.acted = true
 	emit_signal("floating_text", sel.x, sel.y, "OVERWATCH", "buff")
 	_refresh_selection_overlays()
+	_auto_select_next()
 	emit_signal("state_changed")
 
 func wait_selected() -> void:

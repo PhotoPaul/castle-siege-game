@@ -46,6 +46,7 @@ func _ready() -> void:
 	)
 
 	game_state.state_changed.connect(_sync_lighting)
+	game_state.unit_focused.connect(func(x: int, y: int): camera_rig.focus_on_tile(x, y))
 
 	var updater := AppUpdater.new()
 	add_child(updater)

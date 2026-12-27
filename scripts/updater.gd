@@ -5,7 +5,7 @@ extends Node
 # downloads the APK automatically and opens the Android installer prompt.
 # (Android OS does not allow apps to silently install APKs with zero user tap.)
 
-const APP_VERSION := "v0.1.8"
+const APP_VERSION := "v0.1.9"
 const API_URL := "https://api.github.com/repos/PhotoPaul/castle-siege-game/releases/latest"
 const APK_SAVE_PATH := "user://update.apk"
 
