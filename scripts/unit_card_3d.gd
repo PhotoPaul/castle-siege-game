@@ -45,9 +45,9 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	hitbox.set_meta("unit_id", unit.id)
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.85, 1.25, 0.85)
+	shape.size = Vector3(0.68, 1.15, 0.68)
 	col.shape = shape
-	col.position = Vector3(0, 0.62, 0)
+	col.position = Vector3(0, 0.58, 0)
 	hitbox.add_child(col)
 	add_child(hitbox)
 

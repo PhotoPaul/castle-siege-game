@@ -188,7 +188,8 @@ func _pick_tile(screen_pos: Vector2) -> void:
 				emit_signal("tile_clicked", utx, uty)
 				return
 
-	# 2. Fallback: elevated planes first (walls/towers y=0.95, hills y=0.55), then ground y=0
+	# 2. Fallback: elevated planes first (intact walls/towers y=0.95, hills y=0.55), then ground y=0
+	var destroyed: Dictionary = game_state.destroyed_walls if game_state != null else {}
 	for h: float in [0.95, 0.55, 0.0]:
 		var t: float = (h - origin.y) / dir.y
 		if t <= 0.0:
@@ -198,13 +199,10 @@ func _pick_tile(screen_pos: Vector2) -> void:
 		var ty := int(floor(hit.z / tile_size))
 		if not GameLogic.in_bounds(tx, ty):
 			continue
-		if h == 0.95:
-			var ch := GameLogic.MAP_ROWS[ty][tx]
-			if ch != "#" and ch != "T":
-				continue
-		elif h == 0.55:
-			var ch := GameLogic.MAP_ROWS[ty][tx]
-			if ch != "^":
-				continue
+		var ch := GameLogic.terrain_char(tx, ty, destroyed)
+		if h == 0.95 and ch != "#" and ch != "T":
+			continue
+		if h == 0.55 and ch != "^":
+			continue
 		emit_signal("tile_clicked", tx, ty)
 		return
