@@ -458,11 +458,30 @@ func _run_ai_turn() -> void:
 			var to: Vector2i = plan.to
 			u.x = to.x
 			u.y = to.y
+			_trigger_overwatch(u)
 		elif plan.action == "brace":
 			u.braced = true
 		u.acted = true
 
 	_advance_turn()
+
+func _trigger_overwatch(moving_enemy: Dictionary) -> void:
+	for ow in units:
+		if ow.hp <= 0 or ow.faction != human_faction() or not ow.overwatch or ow.ammo == 0:
+			continue
+		var dist := GameLogic.manhattan(Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y))
+		var max_r := GameLogic.effective_max_range(ow, destroyed_walls)
+		if dist >= ow.min_range and dist <= max_r:
+			if GameLogic.has_line_of_sight(Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y), destroyed_walls, burning):
+				ow.overwatch = false
+				emit_signal("attack_played", ow.id, ow.cls, Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y))
+				var res := GameLogic.resolve_attack(ow, moving_enemy, destroyed_walls, weather, is_night, rng)
+				emit_signal("floating_text", moving_enemy.x, moving_enemy.y, "OW: %s" % res.text, res.kind)
+				add_log("OVERWATCH! %s shoots %s: %s" % [ow.name, moving_enemy.name, res.text])
+				if moving_enemy.hp <= 0:
+					emit_signal("floating_text", moving_enemy.x, moving_enemy.y, "SLAIN", "kill")
+					add_log("%s is slain by overwatch!" % moving_enemy.name)
+					break
 
 func _advance_turn() -> void:
 	turn += 1
@@ -506,6 +525,7 @@ func _advance_turn() -> void:
 			u.mov_left = u.mov
 			u.acted = false
 			u.braced = false
+			u.overwatch = false
 		u.stamina = min(100, u.stamina + 10)
 
 	# Relief army check (defender wins if holding until turn 14)
