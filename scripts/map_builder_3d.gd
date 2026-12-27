@@ -5,11 +5,21 @@ extends Node3D
 
 var _tile_nodes: Dictionary = {} # "x,y" -> {"root", "base_mesh", "prop", "fog", "highlight", "fire"}
 var _unit_nodes: Dictionary = {} # unit_id -> UnitCard3D
+var _gate_hp_lbl: Label3D
 var _game_state: GameState
 
 func setup(gs: GameState) -> void:
 	_game_state = gs
 	_build_grid()
+	# Floating Gate HP label
+	_gate_hp_lbl = Label3D.new()
+	_gate_hp_lbl.font_size = 38
+	_gate_hp_lbl.outline_size = 10
+	_gate_hp_lbl.modulate = Color(1.0, 0.88, 0.45)
+	_gate_hp_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_gate_hp_lbl.no_depth_test = true
+	_gate_hp_lbl.position = Vector3((GameLogic.GATE_TILES[0].x + 1.0) * tile_size, 1.45, (GameLogic.GATE_TILES[0].y + 0.5) * tile_size)
+	add_child(_gate_hp_lbl)
 	_gs_connect()
 	sync_all()
 
@@ -324,6 +334,15 @@ func _build_prop(ch: String) -> Node3D:
 func sync_all() -> void:
 	if _game_state == null:
 		return
+
+	if _gate_hp_lbl != null:
+		var gvis := _game_state.tile_visibility(GameLogic.GATE_TILES[0].x, GameLogic.GATE_TILES[0].y)
+		if gvis == "unexplored":
+			_gate_hp_lbl.visible = false
+		else:
+			var ghp: int = _game_state.gate_hp if gvis == "visible" else int(_game_state.tile_snapshot(GameLogic.GATE_TILES[0].x, GameLogic.GATE_TILES[0].y).gate_hp)
+			_gate_hp_lbl.visible = ghp > 0
+			_gate_hp_lbl.text = "GATE %d/%d" % [ghp, _game_state.max_gate_hp]
 
 	var target_keys: Dictionary = {}
 	for t in _game_state.attack_targets:

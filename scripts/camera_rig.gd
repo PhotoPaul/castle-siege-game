@@ -57,6 +57,14 @@ func recenter() -> void:
 	zoom = 16.5
 	_apply_camera_transform()
 
+func focus_on_tile(x: int, y: int) -> void:
+	var target := Vector3((x + 0.5) * tile_size, 0.0, (y + 0.5) * tile_size)
+	var tw := create_tween()
+	tw.tween_method(func(p: Vector3):
+		position = p
+		_apply_camera_transform()
+	, position, target, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 func _process(delta: float) -> void:
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))

@@ -357,6 +357,28 @@ func _build_ui() -> void:
 	_btn_wait.pressed.connect(func(): _gs.wait_selected())
 	bot_hbox.add_child(_btn_wait)
 
+	var btn_prev := Button.new()
+	btn_prev.text = "◀"
+	btn_prev.custom_minimum_size = Vector2(44, 44)
+	_style_button(btn_prev, Color(0.24, 0.36, 0.52))
+	btn_prev.pressed.connect(func():
+		var u = _gs.cycle_ready_unit(-1)
+		if u != null:
+			_cam.focus_on_tile(u.x, u.y)
+	)
+	bot_hbox.add_child(btn_prev)
+
+	var btn_next := Button.new()
+	btn_next.text = "▶"
+	btn_next.custom_minimum_size = Vector2(44, 44)
+	_style_button(btn_next, Color(0.24, 0.36, 0.52))
+	btn_next.pressed.connect(func():
+		var u = _gs.cycle_ready_unit(1)
+		if u != null:
+			_cam.focus_on_tile(u.x, u.y)
+	)
+	bot_hbox.add_child(btn_next)
+
 	_btn_end = Button.new()
 	_btn_end.text = "End Turn"
 	_btn_end.icon = load("res://assets/icons/action_end_turn.svg")

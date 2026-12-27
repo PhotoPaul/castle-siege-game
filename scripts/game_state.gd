@@ -162,10 +162,14 @@ func select_tile(x: int, y: int) -> void:
 				emit_signal("state_changed")
 				return
 
-	# Ram gate directly by clicking a gate tile while ram is selected
-	if sel != null and sel.cls == "ram" and not sel.acted and gate_hp > 0 and GameLogic.is_gate_tile(x, y):
-		if GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)) == 1:
+	# Ram gate OR catapult bombard gate directly by clicking a gate tile
+	if sel != null and not sel.acted and gate_hp > 0 and GameLogic.is_gate_tile(x, y):
+		var gdist := GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y))
+		if sel.cls == "ram" and gdist == 1:
 			ram_gate_selected()
+			return
+		if sel.cls == "catapult" and sel.ammo != 0 and gdist >= sel.min_range and gdist <= sel.max_range:
+			_catapult_attack_gate(sel, Vector2i(x, y))
 			return
 
 	# Attack: first tap opens combat forecast; tapping same target again confirms
@@ -240,15 +244,70 @@ func _refresh_selection_overlays() -> void:
 				if (u.hp < u.max_hp or u.bleeding) and GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(u.x, u.y)) == 1:
 					heal_targets.append(u)
 
-func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
-	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y))
-	var res := GameLogic.resolve_attack(attacker, defender, destroyed_walls, weather, is_night, rng)
+func _catapult_attack_gate(attacker: Dictionary, gate_pos: Vector2i) -> void:
 	attacker.acted = true
+	if attacker.ammo > 0:
+		attacker.ammo -= 1
+	var is_fire: bool = attacker.fire_shot
+	attacker.fire_shot = false
+	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), gate_pos)
+	emit_signal("state_changed")
+	await get_tree().create_timer(1.15).timeout
+	var dmg: int = 10 + rng.randi_range(0, 4)
+	gate_hp = max(0, gate_hp - dmg)
+	emit_signal("floating_text", gate_pos.x, gate_pos.y, "GATE -%d" % dmg, "crit")
+	add_log("%s bombards the gate for %d (%d/%d left)!" % [attacker.name, dmg, gate_hp, max_gate_hp])
+	if is_fire:
+		burning[GameLogic.tile_key(gate_pos.x, gate_pos.y)] = 3
+		emit_signal("floating_text", gate_pos.x, gate_pos.y, "FIRE!", "fire")
+	if gate_hp <= 0:
+		emit_signal("event_message", "Gate Breached!", "The castle gate has been smashed open!")
+		add_log("The castle gate is BREACHED!")
+	_recompute_visibility()
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+
+func cycle_ready_unit(dir: int) -> Variant:
+	var ready_units: Array = []
+	for u in units:
+		if u.hp > 0 and u.faction == human_faction() and not u.acted and not u.routed:
+			ready_units.append(u)
+	if ready_units.is_empty():
+		return null
+	var idx := -1
+	for i in range(ready_units.size()):
+		if ready_units[i].id == selected_unit_id:
+			idx = i
+			break
+	var next_idx := (idx + dir) % ready_units.size()
+	if next_idx < 0:
+		next_idx += ready_units.size()
+	var chosen = ready_units[next_idx]
+	selected_unit_id = chosen.id
+	pending_attack_target_id = ""
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+	return chosen
+
+func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
+	var dist := GameLogic.manhattan(Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y))
+	var delay := 0.24
+	if attacker.cls == "archer" and dist > 1:
+		delay = 0.80
+	elif attacker.cls == "catapult" and dist > 1:
+		delay = 1.15
+	attacker.acted = true
+	var is_fire: bool = attacker.cls == "catapult" and attacker.fire_shot
+	if is_fire:
+		attacker.fire_shot = false
+	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y))
+	emit_signal("state_changed")
+	await get_tree().create_timer(delay).timeout
+	var res := GameLogic.resolve_attack(attacker, defender, destroyed_walls, weather, is_night, rng)
 	emit_signal("floating_text", defender.x, defender.y, res.text, res.kind)
 	add_log("%s -> %s: %s" % [attacker.name, defender.name, res.text])
 	if attacker.cls == "catapult":
-		# Splash damage on stone shots
-		if not attacker.fire_shot:
+		if not is_fire:
 			for other in units:
 				if other.hp > 0 and other.id != defender.id and GameLogic.manhattan(Vector2i(other.x, other.y), Vector2i(defender.x, defender.y)) == 1:
 					other.hp = max(0, other.hp - 4)
@@ -257,7 +316,6 @@ func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
 		else:
 			var dk := GameLogic.tile_key(defender.x, defender.y)
 			burning[dk] = 3
-			attacker.fire_shot = false
 			emit_signal("floating_text", defender.x, defender.y, "FIRE!", "fire")
 			add_log("%s sets (%d,%d) ablaze!" % [attacker.name, defender.x, defender.y])
 	if defender.hp <= 0:
