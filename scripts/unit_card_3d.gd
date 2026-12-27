@@ -168,7 +168,7 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 		if _move_tween != null and _move_tween.is_valid():
 			_move_tween.kill()
 		_move_tween = create_tween()
-		_move_tween.tween_property(self, "position", tile_world_pos, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_move_tween.tween_property(self, "position", tile_world_pos, 0.62).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	elif _move_tween == null or not _move_tween.is_running():
 		position = tile_world_pos
 
