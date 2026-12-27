@@ -1,8 +1,0 @@
-{
-  "description": "A turn-based RPG strategy game playable on a phone where the player moves soldiers, knights and archers to storm a castle defended by enemy troops.",
-  "entry": "client/dist/index.html",
-  "name": "Castle Siege Game",
-  "platformVersion": 33,
-  "runtime": "typescript",
-  "slug": "castle-siege-game"
-}

@@ -8,3 +8,6 @@ audits/
 *.tsbuildinfo*
 .DS_Store
 .env*
+
+.godot/
+build/

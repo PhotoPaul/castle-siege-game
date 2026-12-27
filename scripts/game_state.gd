@@ -1,0 +1,473 @@
+class_name GameState
+extends Node
+
+signal state_changed
+signal visibility_updated
+signal floating_text(x: int, y: int, text: String, kind: String)
+signal attack_played(attacker_id: String, attacker_cls: String, from_pos: Vector2i, to_pos: Vector2i)
+signal event_message(title: String, body: String)
+signal log_added(entry: String)
+signal battle_ended(result: String, turns: int)
+
+var role: String = "attacker" # "attacker" or "defender"
+var difficulty: String = "knight" # "squire", "knight", "warlord"
+var phase: String = "menu" # "menu", "player", "enemy", "won", "lost"
+var turn: int = 1
+var weather: String = "clear" # "clear", "rain", "fog"
+var wind: String = "E"
+var is_night: bool = false
+var gate_hp: int = 30
+var max_gate_hp: int = 30
+var supply_wagon: int = 18
+var castle_stores: int = 20
+
+var units: Array = []
+var selected_unit_id: String = ""
+var pending_attack_target_id: String = ""
+var reachable: Dictionary = {}
+var reachable_costs: Dictionary = {}
+var attack_targets: Array = []
+var heal_targets: Array = []
+var battle_log: Array[String] = []
+
+var destroyed_walls: Dictionary = {}
+var burning: Dictionary = {}
+var ladders: Dictionary = {}
+var arrow_piles: Dictionary = {} # "x,y" -> int arrows
+
+# Fog of war: currently visible tiles + frozen last-known snapshots of discovered tiles
+var visible_tiles: Dictionary = {}
+var discovered: Dictionary = {} # "x,y" -> {"destroyed": bool, "burning": bool, "has_ladder": bool, "gate_hp": int}
+
+var rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	rng.randomize()
+
+func human_faction() -> String:
+	return "player" if role == "attacker" else "enemy"
+
+func ai_faction() -> String:
+	return "enemy" if role == "attacker" else "player"
+
+func add_log(msg: String) -> void:
+	var line := "[T%d] %s" % [turn, msg]
+	battle_log.append(line)
+	if battle_log.size() > 80:
+		battle_log.pop_front()
+	emit_signal("log_added", line)
+
+func get_pending_target() -> Variant:
+	if pending_attack_target_id == "":
+		return null
+	for u in units:
+		if u.id == pending_attack_target_id and u.hp > 0:
+			return u
+	return null
+
+func confirm_pending_attack() -> void:
+	var sel = get_selected_unit()
+	var tgt = get_pending_target()
+	pending_attack_target_id = ""
+	if sel != null and tgt != null:
+		_perform_attack(sel, tgt)
+	else:
+		emit_signal("state_changed")
+
+func cancel_pending_attack() -> void:
+	pending_attack_target_id = ""
+	emit_signal("state_changed")
+
+func start_battle(p_role: String, p_difficulty: String) -> void:
+	role = p_role
+	difficulty = p_difficulty
+	phase = "player"
+	turn = 1
+	weather = "clear"
+	wind = GameLogic.WINDS[rng.randi_range(0, 3)]
+	is_night = false
+	gate_hp = 30
+	max_gate_hp = 30
+	supply_wagon = 18
+	castle_stores = 20
+	destroyed_walls.clear()
+	burning.clear()
+	ladders.clear()
+	discovered.clear()
+	visible_tiles.clear()
+	selected_unit_id = ""
+	reachable.clear()
+	attack_targets.clear()
+	units = GameLogic.create_initial_units(difficulty)
+	_recompute_visibility()
+	emit_signal("event_message", "Battle Begins", "Command the %s (%s). Use LOS to scout the field." % [role, difficulty.capitalize()])
+	emit_signal("state_changed")
+
+func get_selected_unit() -> Variant:
+	if selected_unit_id == "":
+		return null
+	for u in units:
+		if u.id == selected_unit_id and u.hp > 0:
+			return u
+	return null
+
+func _recompute_visibility() -> void:
+	visible_tiles = GameLogic.compute_visibility(units, human_faction(), destroyed_walls, burning, weather, is_night)
+	for k in visible_tiles:
+		discovered[k] = {
+			"destroyed": destroyed_walls.has(k),
+			"burning": burning.has(k),
+			"has_ladder": ladders.has(k),
+			"gate_hp": gate_hp,
+		}
+	emit_signal("visibility_updated")
+
+func tile_visibility(x: int, y: int) -> String:
+	var k := GameLogic.tile_key(x, y)
+	if visible_tiles.has(k):
+		return "visible"
+	if discovered.has(k):
+		return "discovered"
+	return "unexplored"
+
+func tile_snapshot(x: int, y: int) -> Dictionary:
+	var k := GameLogic.tile_key(x, y)
+	if discovered.has(k):
+		return discovered[k]
+	return {"destroyed": false, "burning": false, "has_ladder": false, "gate_hp": max_gate_hp}
+
+func is_unit_visible_to_human(unit: Dictionary) -> bool:
+	if unit.faction == human_faction():
+		return true
+	return visible_tiles.has(GameLogic.tile_key(unit.x, unit.y))
+
+func select_tile(x: int, y: int) -> void:
+	if phase != "player":
+		return
+	var clicked_unit = GameLogic.unit_at(units, x, y)
+	var sel = get_selected_unit()
+	var k := GameLogic.tile_key(x, y)
+
+	# Medic heal: clicking an adjacent injured friendly unit heals them
+	if sel != null and sel.cls == "medic" and not sel.acted and sel.bandages > 0 and clicked_unit != null and clicked_unit.faction == human_faction() and clicked_unit.id != sel.id:
+		for ht in heal_targets:
+			if ht.id == clicked_unit.id:
+				sel.bandages -= 1
+				clicked_unit.hp = min(clicked_unit.max_hp, clicked_unit.hp + 10)
+				clicked_unit.bleeding = false
+				sel.acted = true
+				emit_signal("floating_text", clicked_unit.x, clicked_unit.y, "+10 HP", "heal")
+				add_log("%s heals %s (+10 HP)." % [sel.name, clicked_unit.name])
+				_refresh_selection_overlays()
+				emit_signal("state_changed")
+				return
+
+	# Ram gate directly by clicking a gate tile while ram is selected
+	if sel != null and sel.cls == "ram" and not sel.acted and gate_hp > 0 and GameLogic.is_gate_tile(x, y):
+		if GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)) == 1:
+			ram_gate_selected()
+			return
+
+	# Attack: first tap opens combat forecast; tapping same target again confirms
+	if sel != null and clicked_unit != null and clicked_unit.faction == ai_faction():
+		for t in attack_targets:
+			if t.id == clicked_unit.id:
+				if pending_attack_target_id == clicked_unit.id:
+					pending_attack_target_id = ""
+					_perform_attack(sel, clicked_unit)
+				else:
+					pending_attack_target_id = clicked_unit.id
+					emit_signal("state_changed")
+				return
+
+	# Move if clicking a reachable tile (spend actual distance cost)
+	if sel != null and reachable.has(k):
+		var cost: int = max(1, GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)))
+		sel.x = x
+		sel.y = y
+		sel.mov_left = max(0, sel.mov_left - cost)
+		sel.stamina = max(0, sel.stamina - 4 * cost)
+		sel.braced = false
+		# Loot arrow pile if standing on one
+		var mk := GameLogic.tile_key(x, y)
+		if sel.cls == "archer" and arrow_piles.has(mk):
+			var gained: int = min(int(arrow_piles[mk]), sel.max_ammo - sel.ammo)
+			if gained > 0:
+				sel.ammo += gained
+				arrow_piles.erase(mk)
+				emit_signal("floating_text", x, y, "+%d ARROWS" % gained, "buff")
+				add_log("%s loots %d arrows." % [sel.name, gained])
+		# Forage villages / wheat fields
+		var tch := GameLogic.terrain_char(x, y, destroyed_walls)
+		if (tch == "v" or tch == "F") and rng.randi_range(1, 100) <= 35:
+			if sel.faction == "player":
+				supply_wagon += 2
+			else:
+				castle_stores += 2
+			emit_signal("floating_text", x, y, "FORAGE +2", "heal")
+			add_log("%s forages supplies (+2)." % sel.name)
+		_recompute_visibility()
+		_refresh_selection_overlays()
+		_check_victory()
+		emit_signal("state_changed")
+		return
+
+	# Select friendly unit
+	if clicked_unit != null and clicked_unit.faction == human_faction():
+		selected_unit_id = clicked_unit.id
+		_refresh_selection_overlays()
+		emit_signal("state_changed")
+	else:
+		selected_unit_id = ""
+		reachable.clear()
+		attack_targets.clear()
+		emit_signal("state_changed")
+
+func _refresh_selection_overlays() -> void:
+	reachable.clear()
+	reachable_costs.clear()
+	attack_targets.clear()
+	heal_targets.clear()
+	var sel = get_selected_unit()
+	if sel == null or sel.faction != human_faction() or sel.acted:
+		return
+	reachable = GameLogic.reachable_tiles(sel, units, destroyed_walls, ladders, gate_hp)
+	reachable_costs = GameLogic.reachable_costs(sel, units, destroyed_walls, ladders, gate_hp)
+	attack_targets = GameLogic.targets_from(sel, units, destroyed_walls, burning)
+	if sel.cls == "medic" and sel.bandages > 0:
+		for u in units:
+			if u.hp > 0 and u.faction == human_faction() and u.id != sel.id:
+				if (u.hp < u.max_hp or u.bleeding) and GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(u.x, u.y)) == 1:
+					heal_targets.append(u)
+
+func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
+	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y))
+	var res := GameLogic.resolve_attack(attacker, defender, destroyed_walls, weather, is_night, rng)
+	attacker.acted = true
+	emit_signal("floating_text", defender.x, defender.y, res.text, res.kind)
+	add_log("%s -> %s: %s" % [attacker.name, defender.name, res.text])
+	if attacker.cls == "catapult":
+		# Splash damage on stone shots
+		if not attacker.fire_shot:
+			for other in units:
+				if other.hp > 0 and other.id != defender.id and GameLogic.manhattan(Vector2i(other.x, other.y), Vector2i(defender.x, defender.y)) == 1:
+					other.hp = max(0, other.hp - 4)
+					emit_signal("floating_text", other.x, other.y, "SPLASH -4", "hit")
+					add_log("Splash hits %s for 4" % other.name)
+		else:
+			var dk := GameLogic.tile_key(defender.x, defender.y)
+			burning[dk] = 3
+			attacker.fire_shot = false
+			emit_signal("floating_text", defender.x, defender.y, "FIRE!", "fire")
+			add_log("%s sets (%d,%d) ablaze!" % [attacker.name, defender.x, defender.y])
+	if defender.hp <= 0:
+		emit_signal("floating_text", defender.x, defender.y, "SLAIN", "kill")
+		add_log("%s is slain!" % defender.name)
+		if defender.cls == "archer" and defender.ammo > 0:
+			var pk := GameLogic.tile_key(defender.x, defender.y)
+			arrow_piles[pk] = int(arrow_piles.get(pk, 0)) + defender.ammo
+			add_log("%s dropped %d arrows." % [defender.name, defender.ammo])
+	_recompute_visibility()
+	_refresh_selection_overlays()
+	_check_victory()
+	emit_signal("state_changed")
+
+func brace_selected() -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.acted:
+		return
+	sel.braced = true
+	sel.acted = true
+	sel.stamina = min(100, sel.stamina + 15)
+	sel.morale = min(100, sel.morale + 5)
+	emit_signal("floating_text", sel.x, sel.y, "BRACED", "buff")
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+
+func heal_selected() -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.acted or sel.bandages <= 0:
+		return
+	sel.bandages -= 1
+	sel.hp = min(sel.max_hp, sel.hp + 10)
+	sel.bleeding = false
+	sel.acted = true
+	emit_signal("floating_text", sel.x, sel.y, "+10 HP", "heal")
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+
+func toggle_fire_pot() -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.cls != "catapult":
+		return
+	sel.fire_shot = not sel.fire_shot
+	emit_signal("state_changed")
+
+func overwatch_selected() -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.acted or sel.cls != "archer":
+		return
+	sel.overwatch = true
+	sel.acted = true
+	emit_signal("floating_text", sel.x, sel.y, "OVERWATCH", "buff")
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+
+func wait_selected() -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.acted:
+		return
+	sel.acted = true
+	sel.mov_left = 0
+	emit_signal("floating_text", sel.x, sel.y, "WAIT", "buff")
+	add_log("%s waits." % sel.name)
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+
+func raise_ladder_selected() -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.acted or sel.faction != "player":
+		return
+	for d: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+		var nx: int = sel.x + d.x
+		var ny: int = sel.y + d.y
+		var nk := GameLogic.tile_key(nx, ny)
+		if GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" and not ladders.has(nk):
+			ladders[nk] = true
+			sel.acted = true
+			emit_signal("floating_text", nx, ny, "LADDER UP", "buff")
+			add_log("%s raises a siege ladder at (%d,%d)!" % [sel.name, nx, ny])
+			_refresh_selection_overlays()
+			emit_signal("state_changed")
+			return
+
+func ram_gate_selected() -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.acted or sel.cls != "ram" or gate_hp <= 0:
+		return
+	var dmg: int = 12 + rng.randi_range(0, 4)
+	gate_hp = max(0, gate_hp - dmg)
+	sel.acted = true
+	emit_signal("floating_text", GameLogic.GATE_TILES[0].x, GameLogic.GATE_TILES[0].y, "GATE -%d" % dmg, "crit")
+	add_log("%s batters the gate for %d (%d/%d left)!" % [sel.name, dmg, gate_hp, max_gate_hp])
+	if gate_hp <= 0:
+		emit_signal("event_message", "Gate Breached!", "The castle gate has been smashed open!")
+		add_log("The castle gate is BREACHED!")
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+
+func boiling_oil_selected() -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.acted or role != "defender":
+		return
+	var hit_any := false
+	for u in units:
+		if u.hp > 0 and u.faction == "player" and u.y >= 4 and u.y <= 5 and u.x >= 4 and u.x <= 7:
+			u.hp = max(0, u.hp - 7)
+			hit_any = true
+			emit_signal("floating_text", u.x, u.y, "OIL -7", "fire")
+			add_log("Boiling oil burns %s for 7!" % u.name)
+	if hit_any:
+		sel.acted = true
+		_refresh_selection_overlays()
+		_check_victory()
+		emit_signal("state_changed")
+
+func end_player_turn() -> void:
+	if phase != "player":
+		return
+	phase = "enemy"
+	selected_unit_id = ""
+	reachable.clear()
+	attack_targets.clear()
+	emit_signal("state_changed")
+	_run_ai_turn()
+
+func _run_ai_turn() -> void:
+	var faction := ai_faction()
+	for u in units:
+		if u.hp <= 0 or u.faction != faction or u.routed:
+			continue
+		u.acted = false
+		u.braced = false
+		var plan := GameLogic.plan_ai_action(u, units, destroyed_walls, burning, ladders, gate_hp)
+		if plan.action == "attack":
+			emit_signal("attack_played", u.id, u.cls, Vector2i(u.x, u.y), Vector2i(plan.target.x, plan.target.y))
+			var res := GameLogic.resolve_attack(u, plan.target, destroyed_walls, weather, is_night, rng)
+			if is_unit_visible_to_human(plan.target) or is_unit_visible_to_human(u):
+				emit_signal("floating_text", plan.target.x, plan.target.y, res.text, res.kind)
+		elif plan.action == "move":
+			var to: Vector2i = plan.to
+			u.x = to.x
+			u.y = to.y
+		elif plan.action == "brace":
+			u.braced = true
+		u.acted = true
+
+	_advance_turn()
+
+func _advance_turn() -> void:
+	turn += 1
+	is_night = (turn % 8) >= 5
+	if rng.randi_range(1, 100) <= 22:
+		var weathers: Array[String] = ["clear", "rain", "fog"]
+		weather = weathers[rng.randi_range(0, 2)]
+	if rng.randi_range(1, 100) <= 30:
+		wind = GameLogic.WINDS[rng.randi_range(0, 3)]
+
+	# Tick burning tiles & spread with wind
+	var wind_dir := Vector2i(0, -1) if wind == "N" else (Vector2i(1, 0) if wind == "E" else (Vector2i(0, 1) if wind == "S" else Vector2i(-1, 0)))
+	var to_ignite: Array = []
+	var expired: Array = []
+	for k in burning:
+		burning[k] -= 1
+		if rng.randi_range(1, 100) <= 22:
+			var parts := str(k).split(",")
+			var nx := int(parts[0]) + wind_dir.x
+			var ny := int(parts[1]) + wind_dir.y
+			var nk := GameLogic.tile_key(nx, ny)
+			if GameLogic.in_bounds(nx, ny) and not burning.has(nk):
+				to_ignite.append(nk)
+		if burning[k] <= 0:
+			expired.append(k)
+	for k in expired:
+		burning.erase(k)
+	for nk in to_ignite:
+		burning[nk] = 2
+		add_log("Wind (%s) spreads fire to (%s)!" % [wind, nk])
+
+	# Reset human units and tick bleeding / stamina
+	for u in units:
+		if u.hp <= 0:
+			continue
+		if u.bleeding:
+			u.hp = max(0, u.hp - 2)
+			if is_unit_visible_to_human(u):
+				emit_signal("floating_text", u.x, u.y, "BLEED -2", "hit")
+		if u.faction == human_faction():
+			u.mov_left = u.mov
+			u.acted = false
+			u.braced = false
+		u.stamina = min(100, u.stamina + 10)
+
+	# Relief army check (defender wins if holding until turn 14)
+	if role == "defender" and turn >= GameLogic.RELIEF_TURN:
+		phase = "won"
+		StatsStore.record_result(true, role, turn)
+		emit_signal("battle_ended", "won", turn)
+		emit_signal("state_changed")
+		return
+
+	_recompute_visibility()
+	if not _check_victory():
+		phase = "player"
+	emit_signal("state_changed")
+
+func _check_victory() -> bool:
+	var res := GameLogic.check_end(units, role)
+	if res == "won" or res == "lost":
+		phase = res
+		StatsStore.record_result(res == "won", role, turn)
+		emit_signal("battle_ended", res, turn)
+		return true
+	return false
