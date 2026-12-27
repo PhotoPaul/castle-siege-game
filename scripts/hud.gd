@@ -629,4 +629,3 @@ func _refresh() -> void:
 				enemy_at_gate = true
 				break
 	_btn_oil.visible = can_act and _gs.role == "defender" and enemy_at_gate
-	_btn_wait.disabled = not can_act
