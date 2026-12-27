@@ -21,6 +21,8 @@ var _last_max_armor := -1
 var _last_mov_left := -1
 var _last_mov := -1
 var _last_acted := false
+var _last_ammo := -1
+var _last_max_ammo := -1
 
 func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	unit_id = unit.id
@@ -104,9 +106,9 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 
 	update_from_unit(unit, tile_world_pos, false, false)
 
-func _rebuild_bars(hp: int, max_hp: int, armor: int, max_armor: int, mov_left: int, max_mov: int, acted: bool) -> void:
+func _rebuild_bars(hp: int, max_hp: int, armor: int, max_armor: int, mov_left: int, max_mov: int, acted: bool, ammo: int, max_ammo: int) -> void:
 	var w := 96
-	var h := 28
+	var h := 35 if max_ammo > 0 else 28
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
@@ -150,6 +152,17 @@ func _rebuild_bars(hp: int, max_hp: int, armor: int, max_armor: int, mov_left: i
 			var pc := Color(1.0, 0.82, 0.16, 1.0) if active else Color(0.18, 0.18, 0.22, 0.82)
 			img.fill_rect(Rect2i(px, 19, pip_w, 6), pc)
 
+	# Segmented Ammo bar (arrows / catapult rocks) at bottom (y = 28..33)
+	if max_ammo > 0:
+		var aseg_w: float = float(w - 4) / float(max_ammo)
+		for i in range(max_ammo):
+			var ax0 := int(round(2 + i * aseg_w))
+			var ax1 := int(round(2 + (i + 1) * aseg_w)) - 2
+			if ax1 <= ax0:
+				ax1 = ax0 + 1
+			var ac := Color(0.96, 0.56, 0.18, 1.0) if i < ammo else Color(0.16, 0.14, 0.12, 0.82)
+			img.fill_rect(Rect2i(ax0, 28, ax1 - ax0, 5), ac)
+
 	bars_sprite.texture = ImageTexture.create_from_image(img)
 
 func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bool, visible_to_human: bool) -> void:
@@ -172,7 +185,7 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 	elif _move_tween == null or not _move_tween.is_running():
 		position = tile_world_pos
 
-	if unit.hp != _last_hp or unit.max_hp != _last_max_hp or unit.armor != _last_armor or unit.max_armor != _last_max_armor or unit.mov_left != _last_mov_left or unit.mov != _last_mov or unit.acted != _last_acted:
+	if unit.hp != _last_hp or unit.max_hp != _last_max_hp or unit.armor != _last_armor or unit.max_armor != _last_max_armor or unit.mov_left != _last_mov_left or unit.mov != _last_mov or unit.acted != _last_acted or unit.ammo != _last_ammo or unit.max_ammo != _last_max_ammo:
 		_last_hp = unit.hp
 		_last_max_hp = unit.max_hp
 		_last_armor = unit.armor
@@ -180,7 +193,9 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 		_last_mov_left = unit.mov_left
 		_last_mov = unit.mov
 		_last_acted = unit.acted
-		_rebuild_bars(unit.hp, unit.max_hp, unit.armor, unit.max_armor, unit.mov_left, unit.mov, unit.acted)
+		_last_ammo = unit.ammo
+		_last_max_ammo = unit.max_ammo
+		_rebuild_bars(unit.hp, unit.max_hp, unit.armor, unit.max_armor, unit.mov_left, unit.mov, unit.acted, unit.ammo, unit.max_ammo)
 
 	# Update status badges
 	var badges: Array[String] = []
