@@ -7,10 +7,13 @@ var sprite: Sprite3D
 var bars_sprite: Sprite3D
 var status_label: Label3D
 var ring: MeshInstance3D
+var sel_ring: MeshInstance3D
 var hitbox: Area3D
 
 var _current_tile := Vector2i.ZERO
 var _move_tween: Tween
+var _is_selected := false
+var _pulse_time := 0.0
 var _last_hp := -1
 var _last_max_hp := -1
 var _last_armor := -1
@@ -65,6 +68,24 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	ring.material_override = r_mat
 	ring.position = Vector3(0, 0.03, 0)
 	add_child(ring)
+
+	# Pulsing gold selection ring around the base (only visible when selected)
+	sel_ring = MeshInstance3D.new()
+	var t_mesh := TorusMesh.new()
+	t_mesh.inner_radius = 0.45
+	t_mesh.outer_radius = 0.54
+	t_mesh.rings = 24
+	t_mesh.ring_segments = 8
+	sel_ring.mesh = t_mesh
+	var s_mat := StandardMaterial3D.new()
+	s_mat.albedo_color = Color(1.0, 0.86, 0.18, 0.95)
+	s_mat.emission_enabled = true
+	s_mat.emission = Color(1.0, 0.80, 0.12)
+	s_mat.emission_energy_multiplier = 1.4
+	sel_ring.material_override = s_mat
+	sel_ring.position = Vector3(0, 0.05, 0)
+	sel_ring.visible = false
+	add_child(sel_ring)
 
 	# Segmented HP + Armor bars as a crisp Y-billboard Sprite3D
 	bars_sprite = Sprite3D.new()
@@ -178,8 +199,10 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 	status_label.text = " ".join(badges)
 
 	var out_of_actions: bool = unit.acted or unit.routed
+	_is_selected = is_selected
+	sel_ring.visible = is_selected
 	if is_selected:
-		ring.scale = Vector3(1.18, 1.4, 1.18)
+		ring.scale = Vector3(1.05, 1.2, 1.05)
 		sprite.modulate = Color(1.15, 1.15, 1.0, 1.0)
 	elif out_of_actions:
 		# Visually muted/faded when out of action points
@@ -188,6 +211,14 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 	else:
 		ring.scale = Vector3(1.0, 1.0, 1.0)
 		sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+func _process(delta: float) -> void:
+	if _is_selected and sel_ring != null:
+		_pulse_time += delta * 4.5
+		var s: float = 1.0 + 0.09 * sin(_pulse_time)
+		sel_ring.scale = Vector3(s, 1.0, s)
+		var sm: StandardMaterial3D = sel_ring.material_override
+		sm.emission_energy_multiplier = 1.2 + 0.7 * (0.5 + 0.5 * sin(_pulse_time))
 
 func play_melee_bounce(target_world_pos: Vector3) -> void:
 	var home := position
