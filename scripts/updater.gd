@@ -2,15 +2,15 @@ class_name AppUpdater
 extends Node
 
 # Checks GitHub Releases on Android startup. If a newer tag exists,
-# downloads the APK automatically and opens the Android installer prompt.
-# (Android OS does not allow apps to silently install APKs with zero user tap.)
+# shows a status banner and opens the direct APK download URL so Android's
+# system downloader fetches it and offers the Install/Update prompt reliably.
 
-const APP_VERSION := "v0.1.9"
+signal status_message(title: String, body: String)
+
+const APP_VERSION := "v0.1.10"
 const API_URL := "https://api.github.com/repos/PhotoPaul/castle-siege-game/releases/latest"
-const APK_SAVE_PATH := "user://update.apk"
 
 var _http: HTTPRequest
-var _downloading := false
 
 func _ready() -> void:
 	if OS.get_name() != "Android":
@@ -22,30 +22,23 @@ func _ready() -> void:
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		emit_signal("status_message", "Update Check", "Could not reach GitHub (%d)." % response_code)
 		return
-	if not _downloading:
-		var data = JSON.parse_string(body.get_string_from_utf8())
-		if typeof(data) != TYPE_DICTIONARY:
-			return
-		var tag: String = str(data.get("tag_name", ""))
-		if tag == "" or tag == APP_VERSION:
-			return
-		if not _is_newer_version(tag, APP_VERSION):
-			return
-		var assets: Array = data.get("assets", [])
-		for a in assets:
-			var aname: String = str(a.get("name", ""))
-			if aname.ends_with(".apk"):
-				var url: String = str(a.get("browser_download_url", ""))
-				if url != "":
-					_downloading = true
-					_http.download_file = APK_SAVE_PATH
-					_http.request(url, ["User-Agent: CastleSiege-Godot"])
-					return
-	else:
-		_downloading = false
-		_http.download_file = ""
-		OS.shell_open(ProjectSettings.globalize_path(APK_SAVE_PATH))
+	var data = JSON.parse_string(body.get_string_from_utf8())
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	var tag: String = str(data.get("tag_name", ""))
+	if tag == "" or not _is_newer_version(tag, APP_VERSION):
+		return
+	var assets: Array = data.get("assets", [])
+	for a in assets:
+		var aname: String = str(a.get("name", ""))
+		if aname.ends_with(".apk"):
+			var url: String = str(a.get("browser_download_url", ""))
+			if url != "":
+				emit_signal("status_message", "Update Available", "Downloading %s..." % tag)
+				OS.shell_open(url)
+				return
 
 func _is_newer_version(remote: String, local: String) -> bool:
 	var r := remote.trim_prefix("v").split(".")
