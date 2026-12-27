@@ -285,7 +285,7 @@ static func can_enter(unit: Dictionary, x: int, y: int, units: Array, destroyed_
 	if not in_bounds(x, y):
 		return false
 	var occ = unit_at(units, x, y)
-	if occ != null:
+	if occ != null and occ.faction != unit.faction:
 		return false
 	var ch := terrain_char(x, y, destroyed_walls)
 	var k := tile_key(x, y)
@@ -331,7 +331,8 @@ static func reachable_tiles(unit: Dictionary, units: Array, destroyed_walls: Dic
 			var nk := tile_key(nx, ny)
 			if not best_cost.has(nk) or new_cost < best_cost[nk]:
 				best_cost[nk] = new_cost
-				result[nk] = Vector2i(nx, ny)
+				if unit_at(units, nx, ny) == null:
+					result[nk] = Vector2i(nx, ny)
 				queue.append({"x": nx, "y": ny, "cost": new_cost})
 	return result
 
@@ -364,7 +365,8 @@ static func reachable_costs(unit: Dictionary, units: Array, destroyed_walls: Dic
 			var nk := tile_key(nx, ny)
 			if not best_cost.has(nk) or new_cost < best_cost[nk]:
 				best_cost[nk] = new_cost
-				costs[nk] = new_cost
+				if unit_at(units, nx, ny) == null:
+					costs[nk] = new_cost
 				queue.append({"x": nx, "y": ny, "cost": new_cost})
 	return costs
 
