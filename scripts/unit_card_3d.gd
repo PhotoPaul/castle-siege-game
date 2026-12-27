@@ -89,10 +89,10 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	sel_ring.visible = false
 	add_child(sel_ring)
 
-	# Segmented HP + Armor bars as a crisp Y-billboard Sprite3D
+	# Segmented HP + Armor + MOV + Ammo bars always face flat toward the camera
 	bars_sprite = Sprite3D.new()
 	bars_sprite.pixel_size = 0.008
-	bars_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	bars_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	bars_sprite.position = Vector3(0, 1.26, 0)
 	add_child(bars_sprite)
 
@@ -100,7 +100,7 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	status_label = Label3D.new()
 	status_label.font_size = 32
 	status_label.outline_size = 8
-	status_label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	status_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	status_label.position = Vector3(0, 1.48, 0)
 	add_child(status_label)
 
