@@ -371,9 +371,11 @@ func _check_auto_finish(u: Dictionary) -> void:
 	u.morale = min(100, u.morale + 5)
 	emit_signal("floating_text", u.x, u.y, "AUTO BRACE", "buff")
 	add_log("%s auto-braces (no actions left)." % u.name)
-	_auto_select_next()
+	_auto_select_next(0.70)
 
-func _auto_select_next() -> void:
+func _auto_select_next(delay_sec: float = 0.45) -> void:
+	if delay_sec > 0.0:
+		await get_tree().create_timer(delay_sec).timeout
 	var nxt = cycle_ready_unit(1)
 	if nxt != null:
 		emit_signal("unit_focused", nxt.x, nxt.y)
@@ -389,7 +391,7 @@ func brace_selected() -> void:
 	emit_signal("floating_text", sel.x, sel.y, "BRACED", "buff")
 	add_log("%s braces." % sel.name)
 	_refresh_selection_overlays()
-	_auto_select_next()
+	_auto_select_next(0.35)
 	emit_signal("state_changed")
 
 func heal_selected() -> void:
@@ -419,7 +421,7 @@ func overwatch_selected() -> void:
 	sel.acted = true
 	emit_signal("floating_text", sel.x, sel.y, "OVERWATCH", "buff")
 	_refresh_selection_overlays()
-	_auto_select_next()
+	_auto_select_next(0.35)
 	emit_signal("state_changed")
 
 func wait_selected() -> void:

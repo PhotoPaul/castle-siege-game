@@ -7,7 +7,7 @@ extends Node
 
 signal status_message(title: String, body: String)
 
-const APP_VERSION := "v0.1.11"
+const APP_VERSION := "v0.1.12"
 const API_URL := "https://api.github.com/repos/PhotoPaul/castle-siege-game/releases/latest"
 
 var _http: HTTPRequest
