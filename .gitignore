@@ -1,0 +1,10 @@
+node_modules/
+client/dist/
+server/dist/
+app.db
+app.db-*
+.bun-cache/
+audits/
+*.tsbuildinfo*
+.DS_Store
+.env*
