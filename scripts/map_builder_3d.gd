@@ -76,26 +76,28 @@ func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos:
 func _spawn_floating_text(x: int, y: int, text: String, kind: String) -> void:
 	var lbl := Label3D.new()
 	lbl.text = text
-	lbl.font_size = 42
-	lbl.outline_size = 10
+	lbl.font_size = 58
+	lbl.outline_size = 14
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.no_depth_test = true
+	lbl.render_priority = 20
+	lbl.outline_render_priority = 19
 	match kind:
 		"crit": lbl.modulate = Color(1.0, 0.85, 0.15)
 		"hit": lbl.modulate = Color(1.0, 0.35, 0.30)
-		"miss": lbl.modulate = Color(0.8, 0.82, 0.88)
-		"block": lbl.modulate = Color(0.55, 0.78, 1.0)
+		"miss": lbl.modulate = Color(0.92, 0.94, 0.98)
+		"block": lbl.modulate = Color(0.55, 0.82, 1.0)
 		"heal": lbl.modulate = Color(0.35, 1.0, 0.45)
 		"fire": lbl.modulate = Color(1.0, 0.50, 0.10)
-		"kill": lbl.modulate = Color(1.0, 0.15, 0.15)
+		"kill": lbl.modulate = Color(1.0, 0.18, 0.18)
 		_: lbl.modulate = Color(1.0, 1.0, 1.0)
-	var start_pos := tile_world_pos(x, y) + Vector3(0, 1.55, 0)
+	var start_pos := tile_world_pos(x, y) + Vector3(0, 1.85, 0)
 	lbl.position = start_pos
 	add_child(lbl)
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(lbl, "position", start_pos + Vector3(0, 0.95, 0), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "modulate:a", 0.0, 1.1).set_delay(0.35)
+	tw.tween_property(lbl, "position", start_pos + Vector3(0, 1.05, 0), 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.9).set_delay(0.7)
 	tw.chain().tween_callback(lbl.queue_free)
 
 func tile_world_pos(x: int, y: int) -> Vector3:
