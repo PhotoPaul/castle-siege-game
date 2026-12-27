@@ -47,6 +47,9 @@ func _ready() -> void:
 
 	game_state.state_changed.connect(_sync_lighting)
 
+	var updater := AppUpdater.new()
+	add_child(updater)
+
 func _sync_lighting() -> void:
 	if game_state.is_night:
 		sun_light.light_energy = 0.45
