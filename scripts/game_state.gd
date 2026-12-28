@@ -4,7 +4,7 @@ extends Node
 signal state_changed
 signal visibility_updated
 signal floating_text(x: int, y: int, text: String, kind: String)
-signal attack_played(attacker_id: String, attacker_cls: String, from_pos: Vector2i, to_pos: Vector2i)
+signal attack_played(attacker_id: String, attacker_cls: String, from_pos: Vector2i, to_pos: Vector2i, shot_mode: String)
 signal oil_poured
 signal unit_focused(x: int, y: int)
 signal event_message(title: String, body: String)
@@ -266,7 +266,7 @@ func _catapult_attack_gate(attacker: Dictionary, gate_pos: Vector2i) -> void:
 	if int(attacker.ammo_types.get(mode, 0)) > 0:
 		attacker.ammo_types[mode] = int(attacker.ammo_types[mode]) - 1
 	attacker.ammo = int(attacker.ammo_types.get(mode, 0))
-	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), gate_pos)
+	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), gate_pos, mode)
 	emit_signal("state_changed")
 	await get_tree().create_timer(1.15).timeout
 	var dmg: int = (12 + rng.randi_range(0, 4)) if mode == "boulder" else (4 if mode == "scatter" else 6)
@@ -317,7 +317,7 @@ func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	if attacker.cls == "catapult" and int(attacker.ammo_types.get(shot_mode, 0)) > 0:
 		attacker.ammo_types[shot_mode] = int(attacker.ammo_types[shot_mode]) - 1
 		attacker.ammo = int(attacker.ammo_types[shot_mode])
-	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y))
+	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y), shot_mode)
 	emit_signal("state_changed")
 	await get_tree().create_timer(delay).timeout
 	var res := GameLogic.resolve_attack(attacker, defender, destroyed_walls, weather, is_night, rng)
@@ -538,7 +538,7 @@ func _run_ai_turn() -> void:
 		u.braced = false
 		var plan := GameLogic.plan_ai_action(u, units, destroyed_walls, burning, ladders, gate_hp)
 		if plan.action == "attack":
-			emit_signal("attack_played", u.id, u.cls, Vector2i(u.x, u.y), Vector2i(plan.target.x, plan.target.y))
+			emit_signal("attack_played", u.id, u.cls, Vector2i(u.x, u.y), Vector2i(plan.target.x, plan.target.y), str(u.get("shot_mode", "")))
 			var res := GameLogic.resolve_attack(u, plan.target, destroyed_walls, weather, is_night, rng)
 			if is_unit_visible_to_human(plan.target) or is_unit_visible_to_human(u):
 				emit_signal("floating_text", plan.target.x, plan.target.y, res.text, res.kind)
@@ -562,7 +562,7 @@ func _trigger_overwatch(moving_enemy: Dictionary) -> void:
 		if dist >= ow.min_range and dist <= max_r:
 			if GameLogic.has_line_of_sight(Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y), destroyed_walls, burning):
 				ow.overwatch = false
-				emit_signal("attack_played", ow.id, ow.cls, Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y))
+				emit_signal("attack_played", ow.id, ow.cls, Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y), "")
 				var res := GameLogic.resolve_attack(ow, moving_enemy, destroyed_walls, weather, is_night, rng)
 				emit_signal("floating_text", moving_enemy.x, moving_enemy.y, "OW: %s" % res.text, res.kind)
 				add_log("OVERWATCH! %s shoots %s: %s" % [ow.name, moving_enemy.name, res.text])

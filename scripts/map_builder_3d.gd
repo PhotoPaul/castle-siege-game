@@ -57,12 +57,38 @@ func _play_oil_splash() -> void:
 		tw.tween_property(dm, "albedo_color:a", 0.0, 0.25).set_delay(0.42)
 		tw.chain().tween_callback(drop.queue_free)
 
-func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos: Vector2i, to_pos: Vector2i) -> void:
+func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos: Vector2i, to_pos: Vector2i, shot_mode: String = "") -> void:
 	var start_w := tile_world_pos(from_pos.x, from_pos.y)
 	var end_w := tile_world_pos(to_pos.x, to_pos.y)
 	var dist := GameLogic.manhattan(from_pos, to_pos)
 	if (attacker_cls == "archer" or attacker_cls == "catapult") and dist > 1:
-		# Parabolic arcing projectile (arrow or stone)
+		var p_start := start_w + Vector3(0, 0.75, 0)
+		var p_end := end_w + Vector3(0, 0.65, 0)
+		var arc_h: float = 1.1 + dist * 0.35
+		if attacker_cls == "catapult" and shot_mode == "scatter":
+			# Cluster of 6 gravel stones fanning out along the arc
+			var rng := RandomNumberGenerator.new()
+			rng.randomize()
+			for i in range(6):
+				var pebble := MeshInstance3D.new()
+				var pm := SphereMesh.new()
+				pm.radius = 0.065
+				pm.height = 0.13
+				pebble.mesh = pm
+				pebble.material_override = _make_mat(Color(0.46, 0.44, 0.40))
+				pebble.position = p_start
+				add_child(pebble)
+				var spread := Vector3(rng.randf_range(-0.55, 0.55), rng.randf_range(-0.1, 0.2), rng.randf_range(-0.55, 0.55))
+				var pe_end := p_end + spread
+				var twp := create_tween()
+				twp.tween_method(func(t: float):
+					var pos := p_start.lerp(pe_end, t)
+					pos.y += sin(t * PI) * (arc_h + rng.randf_range(-0.15, 0.15))
+					pebble.position = pos
+				, 0.0, 1.0, rng.randf_range(0.85, 1.05))
+				twp.tween_callback(pebble.queue_free)
+			return
+		# Single projectile: arrow, boulder, or flaming fire pot
 		var proj := Node3D.new()
 		var mesh_inst := MeshInstance3D.new()
 		if attacker_cls == "archer":
@@ -73,18 +99,25 @@ func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos:
 			mesh_inst.mesh = shaft
 			mesh_inst.rotation_degrees = Vector3(90, 0, 0)
 			mesh_inst.material_override = _make_mat(Color(0.88, 0.76, 0.48))
+		elif shot_mode == "fire":
+			var pot := SphereMesh.new()
+			pot.radius = 0.15
+			pot.height = 0.30
+			mesh_inst.mesh = pot
+			var fmat := StandardMaterial3D.new()
+			fmat.albedo_color = Color(1.0, 0.45, 0.08)
+			fmat.emission_enabled = true
+			fmat.emission = Color(1.0, 0.38, 0.05) * 1.8
+			mesh_inst.material_override = fmat
 		else:
 			var stone := SphereMesh.new()
-			stone.radius = 0.14
-			stone.height = 0.28
+			stone.radius = 0.17
+			stone.height = 0.34
 			mesh_inst.mesh = stone
 			mesh_inst.material_override = _make_mat(Color(0.32, 0.32, 0.34))
 		proj.add_child(mesh_inst)
-		var p_start := start_w + Vector3(0, 0.75, 0)
-		var p_end := end_w + Vector3(0, 0.65, 0)
 		proj.position = p_start
 		add_child(proj)
-		var arc_h: float = 1.1 + dist * 0.35
 		var tw := create_tween()
 		tw.tween_method(func(t: float):
 			var pos := p_start.lerp(p_end, t)
