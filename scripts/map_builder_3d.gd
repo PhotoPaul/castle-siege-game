@@ -330,9 +330,46 @@ func _build_smooth_ground() -> void:
 	var mesh := st.commit()
 	_smooth_ground_mesh = MeshInstance3D.new()
 	_smooth_ground_mesh.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.88
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode cull_back, depth_draw_opaque;
+
+varying vec3 v_world_pos;
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	ivec2 p = ivec2(mod(floor(v_world_pos.xz * 12.0), 4.0));
+	int idx = p.y * 4 + p.x;
+	float b = 0.0;
+	if (idx == 0) b = 0.0;
+	else if (idx == 1) b = 8.0;
+	else if (idx == 2) b = 2.0;
+	else if (idx == 3) b = 10.0;
+	else if (idx == 4) b = 12.0;
+	else if (idx == 5) b = 4.0;
+	else if (idx == 6) b = 14.0;
+	else if (idx == 7) b = 6.0;
+	else if (idx == 8) b = 3.0;
+	else if (idx == 9) b = 11.0;
+	else if (idx == 10) b = 1.0;
+	else if (idx == 11) b = 9.0;
+	else if (idx == 12) b = 15.0;
+	else if (idx == 13) b = 7.0;
+	else if (idx == 14) b = 13.0;
+	else b = 5.0;
+	float threshold = (b / 16.0) - 0.5;
+	float levels = 10.0;
+	vec3 col = floor(COLOR.rgb * levels + 0.5 + threshold * 0.9) / levels;
+	ALBEDO = clamp(col, 0.0, 1.0);
+	ROUGHNESS = 0.88;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
 	_smooth_ground_mesh.material_override = mat
 	add_child(_smooth_ground_mesh)
 
