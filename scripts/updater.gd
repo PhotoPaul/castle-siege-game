@@ -2,12 +2,12 @@ class_name AppUpdater
 extends Node
 
 # Checks GitHub Releases on Android startup. If a newer tag exists,
-# downloads the APK directly into app storage (user://update.apk) and
-# launches Android's native Package Installer via the ApkInstaller plugin.
+# downloads the APK directly into app storage (user://update.apk) with live
+# progress updates and launches Android's native Package Installer via ApkInstaller.
 
 signal status_message(title: String, body: String)
 
-const APP_VERSION := "v0.1.25"
+const APP_VERSION := "v0.1.26"
 const API_URL := "https://api.github.com/repos/PhotoPaul/castle-siege-game/releases/latest"
 const APK_SAVE_PATH := "user://update.apk"
 
@@ -15,6 +15,7 @@ var _http: HTTPRequest
 var _downloading := false
 var _download_url := ""
 var _latest_tag := ""
+var _last_pct := -1
 
 func _ready() -> void:
 	if OS.get_name() != "Android":
@@ -23,6 +24,17 @@ func _ready() -> void:
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
 	_http.request(API_URL, ["User-Agent: CastleSiege-Godot"])
+
+func _process(_delta: float) -> void:
+	if not _downloading or _http == null:
+		return
+	var total := _http.get_body_size()
+	var got := _http.get_downloaded_bytes()
+	if total > 0:
+		var pct := int(clamp(float(got) * 100.0 / float(total), 0.0, 100.0))
+		if pct != _last_pct and (pct % 5 == 0 or pct == 100):
+			_last_pct = pct
+			emit_signal("status_message", "Downloading %s" % _latest_tag, "%d%%" % pct)
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
@@ -50,6 +62,7 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 					_latest_tag = tag
 					_download_url = url
 					_downloading = true
+					_last_pct = -1
 					emit_signal("status_message", "Update Available", "Downloading %s..." % tag)
 					_http.download_file = APK_SAVE_PATH
 					_http.request(url, ["User-Agent: CastleSiege-Godot"])
@@ -59,8 +72,11 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 		_http.download_file = ""
 		var abs_path := ProjectSettings.globalize_path(APK_SAVE_PATH)
 		if Engine.has_singleton("ApkInstaller"):
-			emit_signal("status_message", "Update Ready", "Launching installer for %s..." % _latest_tag)
-			Engine.get_singleton("ApkInstaller").call("installApk", abs_path)
+			var err: String = str(Engine.get_singleton("ApkInstaller").call("installApk", abs_path))
+			if err != "":
+				emit_signal("status_message", "Install Error", err)
+			else:
+				emit_signal("status_message", "Update Ready", "Launching installer for %s..." % _latest_tag)
 		else:
 			emit_signal("status_message", "Update", "Opening browser download for %s..." % _latest_tag)
 			OS.shell_open(_download_url)
