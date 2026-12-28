@@ -101,6 +101,18 @@ func start_battle(p_role: String, p_difficulty: String) -> void:
 	reachable.clear()
 	attack_targets.clear()
 	units = GameLogic.create_initial_units(difficulty)
+	# Pre-discover each side's territory up to and including the castle wall (row 4)
+	# Fog of war remains active: enemies & live changes stay hidden until sighted.
+	var y_start := 4 if role == "attacker" else 0
+	var y_end := GameLogic.ROWS if role == "attacker" else 5
+	for y in range(y_start, y_end):
+		for x in range(GameLogic.COLS):
+			discovered[GameLogic.tile_key(x, y)] = {
+				"destroyed": false,
+				"burning": false,
+				"has_ladder": false,
+				"gate_hp": max_gate_hp,
+			}
 	_recompute_visibility()
 	emit_signal("event_message", "Battle Begins", "Command the %s (%s). Use LOS to scout the field." % [role, difficulty.capitalize()])
 	emit_signal("state_changed")
