@@ -132,6 +132,7 @@ func _recompute_visibility() -> void:
 			"destroyed": destroyed_walls.has(k),
 			"burning": burning.has(k),
 			"has_ladder": ladders.has(k),
+			"ladder_rot": float(ladders.get(k, 0.0)),
 			"gate_hp": gate_hp,
 		}
 	emit_signal("visibility_updated")
@@ -199,9 +200,9 @@ func select_tile(x: int, y: int) -> void:
 					emit_signal("state_changed")
 				return
 
-	# Move if clicking a reachable tile (spend actual distance cost)
+	# Move if clicking a reachable tile (spend actual BFS path cost shown on the tile)
 	if sel != null and reachable.has(k):
-		var cost: int = max(1, GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)))
+		var cost: int = max(1, int(reachable_costs.get(k, GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)))))
 		sel.x = x
 		sel.y = y
 		sel.mov_left = max(0, sel.mov_left - cost)
@@ -361,11 +362,16 @@ func _has_other_action(u: Dictionary) -> bool:
 		for g: Vector2i in GameLogic.GATE_TILES:
 			if GameLogic.manhattan(Vector2i(u.x, u.y), g) == 1:
 				return true
-	if u.cls == "catapult" and gate_hp > 0 and u.ammo != 0:
-		for g: Vector2i in GameLogic.GATE_TILES:
-			var gd := GameLogic.manhattan(Vector2i(u.x, u.y), g)
-			if gd >= u.min_range and gd <= u.max_range:
-				return true
+	if u.cls == "catapult":
+		var any_ammo := int(u.ammo_types.get("boulder", 0)) + int(u.ammo_types.get("scatter", 0)) + int(u.ammo_types.get("fire", 0))
+		if any_ammo > 0:
+			if gate_hp > 0:
+				for g: Vector2i in GameLogic.GATE_TILES:
+					var gd := GameLogic.manhattan(Vector2i(u.x, u.y), g)
+					if gd >= u.min_range and gd <= u.max_range:
+						return true
+			if u.ammo == 0:
+				return true # still has other ammo types to switch to
 	if u.faction == "player" and u.cls != "ram" and u.cls != "catapult":
 		for d: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
 			var nx: int = u.x + d.x
@@ -478,7 +484,14 @@ func raise_ladder_selected() -> void:
 		var ny: int = sel.y + d.y
 		var nk := GameLogic.tile_key(nx, ny)
 		if GameLogic.in_bounds(nx, ny) and GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" and not ladders.has(nk):
-			ladders[nk] = true
+			var rot_y := 0.0
+			if d == Vector2i(0, 1):
+				rot_y = 180.0
+			elif d == Vector2i(-1, 0):
+				rot_y = 90.0
+			elif d == Vector2i(1, 0):
+				rot_y = -90.0
+			ladders[nk] = rot_y
 			sel.acted = true
 			emit_signal("floating_text", nx, ny, "LADDER UP", "buff")
 			add_log("%s raises a siege ladder at (%d,%d)!" % [sel.name, nx, ny])

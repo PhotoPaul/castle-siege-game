@@ -6,11 +6,15 @@ extends Node3D
 var _tile_nodes: Dictionary = {} # "x,y" -> {"root", "base_mesh", "prop", "fog", "highlight", "fire"}
 var _unit_nodes: Dictionary = {} # unit_id -> UnitCard3D
 var _gate_hp_lbl: Label3D
+var _smooth_ground_mesh: MeshInstance3D
+var smooth_ground: bool = true
 var _game_state: GameState
 
 func setup(gs: GameState) -> void:
 	_game_state = gs
 	_build_grid()
+	_build_smooth_ground()
+	_apply_ground_mode()
 	# Floating Gate HP label
 	_gate_hp_lbl = Label3D.new()
 	_gate_hp_lbl.font_size = 38
@@ -286,6 +290,58 @@ func _build_grid() -> void:
 				"ch": ch,
 			}
 
+func _build_smooth_ground() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y in range(GameLogic.ROWS):
+		for x in range(GameLogic.COLS):
+			var c00 := _corner_color(x, y)
+			var c10 := _corner_color(x + 1, y)
+			var c01 := _corner_color(x, y + 1)
+			var c11 := _corner_color(x + 1, y + 1)
+			var p00 := Vector3(x * tile_size, 0.0, y * tile_size)
+			var p10 := Vector3((x + 1) * tile_size, 0.0, y * tile_size)
+			var p01 := Vector3(x * tile_size, 0.0, (y + 1) * tile_size)
+			var p11 := Vector3((x + 1) * tile_size, 0.0, (y + 1) * tile_size)
+			st.set_normal(Vector3.UP); st.set_color(c00); st.add_vertex(p00)
+			st.set_normal(Vector3.UP); st.set_color(c10); st.add_vertex(p10)
+			st.set_normal(Vector3.UP); st.set_color(c11); st.add_vertex(p11)
+			st.set_normal(Vector3.UP); st.set_color(c00); st.add_vertex(p00)
+			st.set_normal(Vector3.UP); st.set_color(c11); st.add_vertex(p11)
+			st.set_normal(Vector3.UP); st.set_color(c01); st.add_vertex(p01)
+	var mesh := st.commit()
+	_smooth_ground_mesh = MeshInstance3D.new()
+	_smooth_ground_mesh.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.88
+	_smooth_ground_mesh.material_override = mat
+	add_child(_smooth_ground_mesh)
+
+func _corner_color(vx: int, vy: int) -> Color:
+	var sum := Color(0, 0, 0, 0)
+	var count := 0
+	for dy in [-1, 0]:
+		for dx in [-1, 0]:
+			var tx: int = clamp(vx + dx, 0, GameLogic.COLS - 1)
+			var ty: int = clamp(vy + dy, 0, GameLogic.ROWS - 1)
+			sum += _terrain_color(GameLogic.MAP_ROWS[ty][tx])
+			count += 1
+	return Color(sum.r / count, sum.g / count, sum.b / count, 1.0)
+
+func toggle_smooth_ground() -> bool:
+	smooth_ground = not smooth_ground
+	_apply_ground_mode()
+	return smooth_ground
+
+func _apply_ground_mode() -> void:
+	if _smooth_ground_mesh != null:
+		_smooth_ground_mesh.visible = smooth_ground
+	for k in _tile_nodes:
+		var base: MeshInstance3D = _tile_nodes[k].base
+		if base != null:
+			base.visible = not smooth_ground
+
 func _terrain_color(ch: String) -> Color:
 	match ch:
 		"C": return Color(0.56, 0.54, 0.48)
@@ -469,6 +525,7 @@ func sync_all() -> void:
 				fog.material_override.albedo_color = Color(0.05, 0.06, 0.08, 0.48)
 				if ladder != null:
 					ladder.visible = bool(snap.has_ladder)
+					ladder.rotation_degrees.y = float(snap.get("ladder_rot", 0.0))
 				if prop != null:
 					if tn.ch == "G":
 						prop.visible = snap.gate_hp > 0
@@ -479,6 +536,7 @@ func sync_all() -> void:
 				fog.visible = false
 				if ladder != null:
 					ladder.visible = _game_state.ladders.has(k)
+					ladder.rotation_degrees.y = float(_game_state.ladders.get(k, 0.0))
 				if prop != null:
 					if tn.ch == "G":
 						prop.visible = _game_state.gate_hp > 0

@@ -44,6 +44,10 @@ func _ready() -> void:
 		game_state.start_battle(r, d)
 		camera_rig.recenter()
 	)
+	hud.toggle_ground_requested.connect(func(btn: Button):
+		var is_smooth := map_builder.toggle_smooth_ground()
+		btn.text = "Grid" if is_smooth else "Smooth"
+	)
 
 	game_state.state_changed.connect(_sync_lighting)
 	game_state.unit_focused.connect(func(x: int, y: int): camera_rig.focus_on_tile(x, y))
