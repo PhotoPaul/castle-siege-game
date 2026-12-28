@@ -258,12 +258,12 @@ func _build_grid() -> void:
 			cost_lbl.visible = false
 			root.add_child(cost_lbl)
 
-			# Fog shroud
+			# Fog shroud (flat 2D overlay)
 			var fog := MeshInstance3D.new()
 			var fmesh := BoxMesh.new()
-			fmesh.size = Vector3(tile_size * 1.0, 1.8, tile_size * 1.0)
+			fmesh.size = Vector3(tile_size * 1.0, 0.02, tile_size * 1.0)
 			fog.mesh = fmesh
-			fog.position = Vector3(0, 0.85, 0)
+			fog.position = Vector3(0, 0.06, 0)
 			var fmat := StandardMaterial3D.new()
 			fmat.albedo_color = Color(0.05, 0.06, 0.08, 0.92)
 			fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
