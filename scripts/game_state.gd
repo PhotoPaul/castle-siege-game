@@ -351,7 +351,7 @@ func _has_other_action(u: Dictionary) -> bool:
 		for d: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
 			var nx: int = u.x + d.x
 			var ny: int = u.y + d.y
-			if GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" and not ladders.has(GameLogic.tile_key(nx, ny)):
+			if GameLogic.in_bounds(nx, ny) and GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" and not ladders.has(GameLogic.tile_key(nx, ny)):
 				return true
 	if role == "defender":
 		for eu in units:
@@ -444,7 +444,7 @@ func raise_ladder_selected() -> void:
 		var nx: int = sel.x + d.x
 		var ny: int = sel.y + d.y
 		var nk := GameLogic.tile_key(nx, ny)
-		if GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" and not ladders.has(nk):
+		if GameLogic.in_bounds(nx, ny) and GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" and not ladders.has(nk):
 			ladders[nk] = true
 			sel.acted = true
 			emit_signal("floating_text", nx, ny, "LADDER UP", "buff")

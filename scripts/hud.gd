@@ -618,7 +618,7 @@ func _refresh() -> void:
 			var nx: int = u.x + d.x
 			var ny: int = u.y + d.y
 			var nk := GameLogic.tile_key(nx, ny)
-			if GameLogic.terrain_char(nx, ny, _gs.destroyed_walls) == "#" and not _gs.ladders.has(nk):
+			if GameLogic.in_bounds(nx, ny) and GameLogic.terrain_char(nx, ny, _gs.destroyed_walls) == "#" and not _gs.ladders.has(nk):
 				adj_wall = true
 				break
 	_btn_ladder.visible = can_act and adj_wall
