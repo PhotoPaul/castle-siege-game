@@ -12,6 +12,8 @@ var _unit_label: Label
 var _btn_brace: Button
 var _btn_heal: Button
 var _btn_overwatch: Button
+var _btn_boulder: Button
+var _btn_scatter: Button
 var _btn_fire: Button
 var _btn_ram_gate: Button
 var _btn_ladder: Button
@@ -311,13 +313,27 @@ func _build_ui() -> void:
 	_btn_overwatch.pressed.connect(func(): _gs.overwatch_selected())
 	bot_hbox.add_child(_btn_overwatch)
 
+	_btn_boulder = Button.new()
+	_btn_boulder.text = "Boulder"
+	_btn_boulder.custom_minimum_size = Vector2(96, 44)
+	_style_button(_btn_boulder, Color(0.36, 0.38, 0.42))
+	_btn_boulder.pressed.connect(func(): _gs.set_catapult_mode("boulder"))
+	bot_hbox.add_child(_btn_boulder)
+
+	_btn_scatter = Button.new()
+	_btn_scatter.text = "Scatter"
+	_btn_scatter.custom_minimum_size = Vector2(96, 44)
+	_style_button(_btn_scatter, Color(0.56, 0.44, 0.16))
+	_btn_scatter.pressed.connect(func(): _gs.set_catapult_mode("scatter"))
+	bot_hbox.add_child(_btn_scatter)
+
 	_btn_fire = Button.new()
 	_btn_fire.text = "Fire Pot"
 	_btn_fire.icon = load("res://assets/icons/action_fire.svg")
 	_btn_fire.expand_icon = true
-	_btn_fire.custom_minimum_size = Vector2(98, 44)
+	_btn_fire.custom_minimum_size = Vector2(104, 44)
 	_style_button(_btn_fire, Color(0.72, 0.32, 0.12))
-	_btn_fire.pressed.connect(func(): _gs.toggle_fire_pot())
+	_btn_fire.pressed.connect(func(): _gs.set_catapult_mode("fire"))
 	bot_hbox.add_child(_btn_fire)
 
 	_btn_ram_gate = Button.new()
@@ -585,6 +601,8 @@ func _refresh() -> void:
 		_btn_brace.disabled = true
 		_btn_heal.disabled = true
 		_btn_overwatch.visible = false
+		_btn_boulder.visible = false
+		_btn_scatter.visible = false
 		_btn_fire.visible = false
 		_btn_ram_gate.visible = false
 		_btn_ladder.visible = false
@@ -605,8 +623,20 @@ func _refresh() -> void:
 	_btn_heal.text = "Heal (%d)" % u.bandages
 	_btn_overwatch.visible = can_act and u.cls == "archer" and u.ammo != 0
 	_btn_overwatch.disabled = not _btn_overwatch.visible
-	_btn_fire.visible = can_act and u.cls == "catapult"
-	_btn_fire.text = "Fire: ON" if u.fire_shot else "Fire Pot"
+	var is_cat: bool = can_act and u.cls == "catapult"
+	_btn_boulder.visible = is_cat
+	_btn_scatter.visible = is_cat
+	_btn_fire.visible = is_cat
+	if is_cat:
+		var b_cnt: int = int(u.ammo_types.get("boulder", 0))
+		var s_cnt: int = int(u.ammo_types.get("scatter", 0))
+		var f_cnt: int = int(u.ammo_types.get("fire", 0))
+		_btn_boulder.text = ("*Boulder (%d)" % b_cnt) if u.shot_mode == "boulder" else ("Boulder (%d)" % b_cnt)
+		_btn_scatter.text = ("*Scatter (%d)" % s_cnt) if u.shot_mode == "scatter" else ("Scatter (%d)" % s_cnt)
+		_btn_fire.text = ("*Fire (%d)" % f_cnt) if u.shot_mode == "fire" else ("Fire (%d)" % f_cnt)
+		_btn_boulder.disabled = b_cnt <= 0
+		_btn_scatter.disabled = s_cnt <= 0
+		_btn_fire.disabled = f_cnt <= 0
 	var adj_gate := false
 	for g: Vector2i in GameLogic.GATE_TILES:
 		if GameLogic.manhattan(Vector2i(u.x, u.y), g) == 1:

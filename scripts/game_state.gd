@@ -250,18 +250,18 @@ func _refresh_selection_overlays() -> void:
 
 func _catapult_attack_gate(attacker: Dictionary, gate_pos: Vector2i) -> void:
 	attacker.acted = true
-	if attacker.ammo > 0:
-		attacker.ammo -= 1
-	var is_fire: bool = attacker.fire_shot
-	attacker.fire_shot = false
+	var mode: String = attacker.shot_mode
+	if int(attacker.ammo_types.get(mode, 0)) > 0:
+		attacker.ammo_types[mode] = int(attacker.ammo_types[mode]) - 1
+	attacker.ammo = int(attacker.ammo_types.get(mode, 0))
 	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), gate_pos)
 	emit_signal("state_changed")
 	await get_tree().create_timer(1.15).timeout
-	var dmg: int = 10 + rng.randi_range(0, 4)
+	var dmg: int = (12 + rng.randi_range(0, 4)) if mode == "boulder" else (4 if mode == "scatter" else 6)
 	gate_hp = max(0, gate_hp - dmg)
 	emit_signal("floating_text", gate_pos.x, gate_pos.y, "GATE -%d" % dmg, "crit")
-	add_log("%s bombards the gate for %d (%d/%d left)!" % [attacker.name, dmg, gate_hp, max_gate_hp])
-	if is_fire:
+	add_log("%s [%s] hits the gate for %d (%d/%d left)!" % [attacker.name, mode.capitalize(), dmg, gate_hp, max_gate_hp])
+	if mode == "fire":
 		burning[GameLogic.tile_key(gate_pos.x, gate_pos.y)] = 3
 		emit_signal("floating_text", gate_pos.x, gate_pos.y, "FIRE!", "fire")
 	if gate_hp <= 0:
@@ -301,9 +301,10 @@ func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	elif attacker.cls == "catapult" and dist > 1:
 		delay = 1.15
 	attacker.acted = true
-	var is_fire: bool = attacker.cls == "catapult" and attacker.fire_shot
-	if is_fire:
-		attacker.fire_shot = false
+	var shot_mode: String = attacker.shot_mode if attacker.cls == "catapult" else ""
+	if attacker.cls == "catapult" and int(attacker.ammo_types.get(shot_mode, 0)) > 0:
+		attacker.ammo_types[shot_mode] = int(attacker.ammo_types[shot_mode]) - 1
+		attacker.ammo = int(attacker.ammo_types[shot_mode])
 	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y))
 	emit_signal("state_changed")
 	await get_tree().create_timer(delay).timeout
@@ -311,17 +312,22 @@ func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	emit_signal("floating_text", defender.x, defender.y, res.text, res.kind)
 	add_log("%s -> %s: %s" % [attacker.name, defender.name, res.text])
 	if attacker.cls == "catapult":
-		if not is_fire:
+		if shot_mode == "scatter":
 			for other in units:
 				if other.hp > 0 and other.id != defender.id and GameLogic.manhattan(Vector2i(other.x, other.y), Vector2i(defender.x, defender.y)) == 1:
-					other.hp = max(0, other.hp - 4)
-					emit_signal("floating_text", other.x, other.y, "SPLASH -4", "hit")
-					add_log("Splash hits %s for 4" % other.name)
-		else:
+					other.hp = max(0, other.hp - 6)
+					emit_signal("floating_text", other.x, other.y, "SCATTER -6", "hit")
+					add_log("Scattershot hits %s for 6" % other.name)
+		elif shot_mode == "fire":
 			var dk := GameLogic.tile_key(defender.x, defender.y)
 			burning[dk] = 3
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nx: int = defender.x + d.x
+				var ny: int = defender.y + d.y
+				if GameLogic.in_bounds(nx, ny):
+					burning[GameLogic.tile_key(nx, ny)] = 2
 			emit_signal("floating_text", defender.x, defender.y, "FIRE!", "fire")
-			add_log("%s sets (%d,%d) ablaze!" % [attacker.name, defender.x, defender.y])
+			add_log("%s sets (%d,%d) and surroundings ablaze!" % [attacker.name, defender.x, defender.y])
 	if defender.hp <= 0:
 		emit_signal("floating_text", defender.x, defender.y, "SLAIN", "kill")
 		add_log("%s is slain!" % defender.name)
@@ -407,12 +413,26 @@ func heal_selected() -> void:
 	_refresh_selection_overlays()
 	emit_signal("state_changed")
 
+func set_catapult_mode(mode: String) -> void:
+	var sel = get_selected_unit()
+	if sel == null or sel.cls != "catapult":
+		return
+	var max_map := {"boulder": 4, "scatter": 3, "fire": 2}
+	if not max_map.has(mode):
+		return
+	sel.shot_mode = mode
+	sel.fire_shot = (mode == "fire")
+	sel.ammo = int(sel.ammo_types.get(mode, 0))
+	sel.max_ammo = int(max_map[mode])
+	emit_signal("state_changed")
+
 func toggle_fire_pot() -> void:
 	var sel = get_selected_unit()
 	if sel == null or sel.cls != "catapult":
 		return
-	sel.fire_shot = not sel.fire_shot
-	emit_signal("state_changed")
+	var order := ["boulder", "scatter", "fire"]
+	var i := order.find(sel.shot_mode)
+	set_catapult_mode(order[(i + 1) % order.size()])
 
 func overwatch_selected() -> void:
 	var sel = get_selected_unit()

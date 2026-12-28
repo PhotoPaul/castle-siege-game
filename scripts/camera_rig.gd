@@ -150,8 +150,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Pinch zooms in/out
 			if abs(dist_delta) > 1.5:
 				zoom -= dist_delta * 0.03
-			# Twist rotates left/right
-			if abs(ang_delta) > 0.015:
+			# Twist rotates left/right (works smoothly whether fingers are close or far apart)
+			if abs(ang_delta) > 0.004:
 				yaw += ang_delta
 			_last_pinch_dist = dist
 			_last_twist_angle = angle
