@@ -182,6 +182,42 @@ func _make_mat(color: Color, roughness: float = 0.85) -> StandardMaterial3D:
 	m.roughness = roughness
 	return m
 
+var _terrain_mats: Dictionary = {}
+
+func _get_terrain_mat(ch: String) -> StandardMaterial3D:
+	if _terrain_mats.has(ch):
+		return _terrain_mats[ch]
+	var m := StandardMaterial3D.new()
+	m.roughness = 0.88
+	var path := _terrain_texture_path(ch)
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		if tex != null:
+			m.albedo_texture = tex
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	else:
+		m.albedo_color = _terrain_color(ch)
+	_terrain_mats[ch] = m
+	return m
+
+func _terrain_texture_path(ch: String) -> String:
+	match ch:
+		"C": return "res://assets/textures/ground_courtyard.png"
+		"K": return "res://assets/textures/ground_keep.png"
+		"#": return "res://assets/textures/ground_wall.png"
+		"T": return "res://assets/textures/ground_tower.png"
+		"G": return "res://assets/textures/ground_gate.png"
+		"~": return "res://assets/textures/ground_water.png"
+		"s": return "res://assets/textures/ground_ford.png"
+		"r": return "res://assets/textures/ground_road.png"
+		"f": return "res://assets/textures/ground_forest.png"
+		"^": return "res://assets/textures/ground_hill.png"
+		"m": return "res://assets/textures/ground_mud.png"
+		"v": return "res://assets/textures/ground_village.png"
+		"F": return "res://assets/textures/ground_wheat.png"
+		"R": return "res://assets/textures/ground_rubble.png"
+		_: return "res://assets/textures/ground_grass.png"
+
 func _build_grid() -> void:
 	for y in range(GameLogic.ROWS):
 		for x in range(GameLogic.COLS):
@@ -195,7 +231,7 @@ func _build_grid() -> void:
 			bmesh.size = Vector3(tile_size * 0.98, 0.16, tile_size * 0.98)
 			base.mesh = bmesh
 			base.position = Vector3(0, -0.08, 0)
-			base.material_override = _make_mat(_terrain_color(ch))
+			base.material_override = _get_terrain_mat(ch)
 			root.add_child(base)
 
 			var prop := _build_prop(ch)
