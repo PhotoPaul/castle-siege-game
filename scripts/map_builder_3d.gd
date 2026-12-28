@@ -224,8 +224,8 @@ func _build_grid() -> void:
 					var rm := BoxMesh.new()
 					rm.size = Vector3(0.06, 1.18, 0.06)
 					rail.mesh = rm
-					rail.position = Vector3(rx, 0.50, 0.58)
-					rail.rotation_degrees = Vector3(-22, 0, 0)
+					rail.position = Vector3(rx, 0.52, 0.68)
+					rail.rotation_degrees = Vector3(-12, 0, 0)
 					rail.material_override = lmat
 					ladder.add_child(rail)
 				for i in range(4):
@@ -234,7 +234,7 @@ func _build_grid() -> void:
 					rgm.size = Vector3(0.46, 0.05, 0.05)
 					rung.mesh = rgm
 					var frac := float(i + 1) / 5.0
-					rung.position = Vector3(0, 0.12 + frac * 0.86, 0.72 - frac * 0.30)
+					rung.position = Vector3(0, 0.10 + frac * 0.88, 0.76 - frac * 0.17)
 					rung.material_override = lmat
 					ladder.add_child(rung)
 				ladder.visible = false
