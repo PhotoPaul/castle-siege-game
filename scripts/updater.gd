@@ -2,15 +2,19 @@ class_name AppUpdater
 extends Node
 
 # Checks GitHub Releases on Android startup. If a newer tag exists,
-# shows a status banner and opens the direct APK download URL so Android's
-# system downloader fetches it and offers the Install/Update prompt reliably.
+# downloads the APK directly into app storage (user://update.apk) and
+# launches Android's native Package Installer via the ApkInstaller plugin.
 
 signal status_message(title: String, body: String)
 
-const APP_VERSION := "v0.1.23"
+const APP_VERSION := "v0.1.24"
 const API_URL := "https://api.github.com/repos/PhotoPaul/castle-siege-game/releases/latest"
+const APK_SAVE_PATH := "user://update.apk"
 
 var _http: HTTPRequest
+var _downloading := false
+var _download_url := ""
+var _latest_tag := ""
 
 func _ready() -> void:
 	if OS.get_name() != "Android":
@@ -22,23 +26,44 @@ func _ready() -> void:
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		emit_signal("status_message", "Update Check", "Could not reach GitHub (%d)." % response_code)
+		if _downloading and _download_url != "":
+			_downloading = false
+			emit_signal("status_message", "Update", "Opening browser download for %s..." % _latest_tag)
+			OS.shell_open(_download_url)
+		else:
+			emit_signal("status_message", "Update Check", "Could not reach GitHub (%d)." % response_code)
 		return
-	var data = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(data) != TYPE_DICTIONARY:
-		return
-	var tag: String = str(data.get("tag_name", ""))
-	if tag == "" or not _is_newer_version(tag, APP_VERSION):
-		return
-	var assets: Array = data.get("assets", [])
-	for a in assets:
-		var aname: String = str(a.get("name", ""))
-		if aname.ends_with(".apk"):
-			var url: String = str(a.get("browser_download_url", ""))
-			if url != "":
-				emit_signal("status_message", "Update Available", "Downloading %s..." % tag)
-				OS.shell_open(url)
-				return
+
+	if not _downloading:
+		var data = JSON.parse_string(body.get_string_from_utf8())
+		if typeof(data) != TYPE_DICTIONARY:
+			return
+		var tag: String = str(data.get("tag_name", ""))
+		if tag == "" or not _is_newer_version(tag, APP_VERSION):
+			return
+		var assets: Array = data.get("assets", [])
+		for a in assets:
+			var aname: String = str(a.get("name", ""))
+			if aname.ends_with(".apk"):
+				var url: String = str(a.get("browser_download_url", ""))
+				if url != "":
+					_latest_tag = tag
+					_download_url = url
+					_downloading = true
+					emit_signal("status_message", "Update Available", "Downloading %s..." % tag)
+					_http.download_file = APK_SAVE_PATH
+					_http.request(url, ["User-Agent: CastleSiege-Godot"])
+					return
+	else:
+		_downloading = false
+		_http.download_file = ""
+		var abs_path := ProjectSettings.globalize_path(APK_SAVE_PATH)
+		if Engine.has_singleton("ApkInstaller"):
+			emit_signal("status_message", "Update Ready", "Launching installer for %s..." % _latest_tag)
+			Engine.get_singleton("ApkInstaller").call("installApk", abs_path)
+		else:
+			emit_signal("status_message", "Update", "Opening browser download for %s..." % _latest_tag)
+			OS.shell_open(_download_url)
 
 func _is_newer_version(remote: String, local: String) -> bool:
 	var r := remote.trim_prefix("v").split(".")

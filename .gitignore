@@ -11,3 +11,4 @@ audits/
 
 .godot/
 build/
+android/build/
