@@ -383,6 +383,9 @@ static func targets_from(unit: Dictionary, units: Array, destroyed_walls: Dictio
 		var dist := manhattan(Vector2i(unit.x, unit.y), Vector2i(other.x, other.y))
 		if dist < min_r or dist > max_r:
 			continue
+		# Ground units cannot melee-attack defenders on intact walls/towers
+		if dist == 1 and not on_battlements(unit.x, unit.y, destroyed_walls) and on_battlements(other.x, other.y, destroyed_walls):
+			continue
 		if unit.cls != "catapult" and dist > 1:
 			if not has_line_of_sight(Vector2i(unit.x, unit.y), Vector2i(other.x, other.y), destroyed_walls, burning):
 				continue
