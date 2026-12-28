@@ -293,22 +293,40 @@ func _build_grid() -> void:
 func _build_smooth_ground() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var border := tile_size * 0.18
 	for y in range(GameLogic.ROWS):
 		for x in range(GameLogic.COLS):
-			var c00 := _corner_color(x, y)
-			var c10 := _corner_color(x + 1, y)
-			var c01 := _corner_color(x, y + 1)
-			var c11 := _corner_color(x + 1, y + 1)
-			var p00 := Vector3(x * tile_size, 0.0, y * tile_size)
-			var p10 := Vector3((x + 1) * tile_size, 0.0, y * tile_size)
-			var p01 := Vector3(x * tile_size, 0.0, (y + 1) * tile_size)
-			var p11 := Vector3((x + 1) * tile_size, 0.0, (y + 1) * tile_size)
-			st.set_normal(Vector3.UP); st.set_color(c00); st.add_vertex(p00)
-			st.set_normal(Vector3.UP); st.set_color(c10); st.add_vertex(p10)
-			st.set_normal(Vector3.UP); st.set_color(c11); st.add_vertex(p11)
-			st.set_normal(Vector3.UP); st.set_color(c00); st.add_vertex(p00)
-			st.set_normal(Vector3.UP); st.set_color(c11); st.add_vertex(p11)
-			st.set_normal(Vector3.UP); st.set_color(c01); st.add_vertex(p01)
+			var tc := _terrain_color(GameLogic.MAP_ROWS[y][x])
+			var c_n := _edge_color(x, y, 0, -1, tc)
+			var c_s := _edge_color(x, y, 0, 1, tc)
+			var c_w := _edge_color(x, y, -1, 0, tc)
+			var c_e := _edge_color(x, y, 1, 0, tc)
+			var c_nw := _corner_color(x, y)
+			var c_ne := _corner_color(x + 1, y)
+			var c_sw := _corner_color(x, y + 1)
+			var c_se := _corner_color(x + 1, y + 1)
+
+			var x0 := x * tile_size
+			var x1 := (x + 1) * tile_size
+			var z0 := y * tile_size
+			var z1 := (y + 1) * tile_size
+			var ix0 := x0 + border
+			var ix1 := x1 - border
+			var iz0 := z0 + border
+			var iz1 := z1 - border
+
+			# Inner solid tile center (true terrain color)
+			_add_quad(st, Vector3(ix0, 0, iz0), tc, Vector3(ix1, 0, iz0), tc, Vector3(ix1, 0, iz1), tc, Vector3(ix0, 0, iz1), tc)
+			# 4 cardinal edge strips
+			_add_quad(st, Vector3(ix0, 0, z0), c_n, Vector3(ix1, 0, z0), c_n, Vector3(ix1, 0, iz0), tc, Vector3(ix0, 0, iz0), tc)
+			_add_quad(st, Vector3(ix0, 0, iz1), tc, Vector3(ix1, 0, iz1), tc, Vector3(ix1, 0, z1), c_s, Vector3(ix0, 0, z1), c_s)
+			_add_quad(st, Vector3(x0, 0, iz0), c_w, Vector3(ix0, 0, iz0), tc, Vector3(ix0, 0, iz1), tc, Vector3(x0, 0, iz1), c_w)
+			_add_quad(st, Vector3(ix1, 0, iz0), tc, Vector3(x1, 0, iz0), c_e, Vector3(x1, 0, iz1), c_e, Vector3(ix1, 0, iz1), tc)
+			# 4 corner quads
+			_add_quad(st, Vector3(x0, 0, z0), c_nw, Vector3(ix0, 0, z0), c_n, Vector3(ix0, 0, iz0), tc, Vector3(x0, 0, iz0), c_w)
+			_add_quad(st, Vector3(ix1, 0, z0), c_n, Vector3(x1, 0, z0), c_ne, Vector3(x1, 0, iz0), c_e, Vector3(ix1, 0, iz0), tc)
+			_add_quad(st, Vector3(x0, 0, iz1), c_w, Vector3(ix0, 0, iz1), tc, Vector3(ix0, 0, z1), c_s, Vector3(x0, 0, z1), c_sw)
+			_add_quad(st, Vector3(ix1, 0, iz1), tc, Vector3(x1, 0, iz1), c_e, Vector3(x1, 0, z1), c_se, Vector3(ix1, 0, z1), c_s)
 	var mesh := st.commit()
 	_smooth_ground_mesh = MeshInstance3D.new()
 	_smooth_ground_mesh.mesh = mesh
@@ -317,6 +335,19 @@ func _build_smooth_ground() -> void:
 	mat.roughness = 0.88
 	_smooth_ground_mesh.material_override = mat
 	add_child(_smooth_ground_mesh)
+
+func _add_quad(st: SurfaceTool, p0: Vector3, c0: Color, p1: Vector3, c1: Color, p2: Vector3, c2: Color, p3: Vector3, c3: Color) -> void:
+	st.set_normal(Vector3.UP); st.set_color(c0); st.add_vertex(p0)
+	st.set_normal(Vector3.UP); st.set_color(c1); st.add_vertex(p1)
+	st.set_normal(Vector3.UP); st.set_color(c2); st.add_vertex(p2)
+	st.set_normal(Vector3.UP); st.set_color(c0); st.add_vertex(p0)
+	st.set_normal(Vector3.UP); st.set_color(c2); st.add_vertex(p2)
+	st.set_normal(Vector3.UP); st.set_color(c3); st.add_vertex(p3)
+
+func _edge_color(x: int, y: int, dx: int, dy: int, tc: Color) -> Color:
+	var nx: int = clamp(x + dx, 0, GameLogic.COLS - 1)
+	var ny: int = clamp(y + dy, 0, GameLogic.ROWS - 1)
+	return tc.lerp(_terrain_color(GameLogic.MAP_ROWS[ny][nx]), 0.5)
 
 func _corner_color(vx: int, vy: int) -> Color:
 	var sum := Color(0, 0, 0, 0)
