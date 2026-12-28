@@ -5,6 +5,7 @@ signal state_changed
 signal visibility_updated
 signal floating_text(x: int, y: int, text: String, kind: String)
 signal attack_played(attacker_id: String, attacker_cls: String, from_pos: Vector2i, to_pos: Vector2i)
+signal oil_poured
 signal unit_focused(x: int, y: int)
 signal event_message(title: String, body: String)
 signal log_added(entry: String)
@@ -479,9 +480,11 @@ func boiling_oil_selected() -> void:
 			emit_signal("floating_text", u.x, u.y, "OIL -7", "fire")
 			add_log("Boiling oil burns %s for 7!" % u.name)
 	if hit_any:
+		emit_signal("oil_poured")
 		sel.acted = true
 		_refresh_selection_overlays()
 		_check_victory()
+		_auto_select_next(0.55)
 		emit_signal("state_changed")
 
 func end_player_turn() -> void:

@@ -28,6 +28,34 @@ func _gs_connect() -> void:
 	_game_state.visibility_updated.connect(sync_all)
 	_game_state.floating_text.connect(_spawn_floating_text)
 	_game_state.attack_played.connect(_play_attack_animation)
+	_game_state.oil_poured.connect(_play_oil_splash)
+
+func _play_oil_splash() -> void:
+	var gx: float = (GameLogic.GATE_TILES[0].x + 1.0) * tile_size
+	var gz: float = (GameLogic.GATE_TILES[0].y + 0.85) * tile_size
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for i in range(14):
+		var drop := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = rng.randf_range(0.08, 0.16)
+		sm.height = sm.radius * 1.8
+		drop.mesh = sm
+		var dm := StandardMaterial3D.new()
+		dm.albedo_color = Color(0.95, rng.randf_range(0.28, 0.52), 0.06, 0.95)
+		dm.emission_enabled = true
+		dm.emission = Color(1.0, 0.42, 0.08) * 1.2
+		dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		drop.material_override = dm
+		var start_p := Vector3(gx + rng.randf_range(-0.9, 0.9), 1.55, gz + rng.randf_range(-0.2, 0.25))
+		var end_p := Vector3(start_p.x + rng.randf_range(-0.45, 0.45), 0.06, start_p.z + rng.randf_range(0.15, 0.85))
+		drop.position = start_p
+		add_child(drop)
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(drop, "position", end_p, rng.randf_range(0.45, 0.65)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(dm, "albedo_color:a", 0.0, 0.25).set_delay(0.42)
+		tw.chain().tween_callback(drop.queue_free)
 
 func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos: Vector2i, to_pos: Vector2i) -> void:
 	var start_w := tile_world_pos(from_pos.x, from_pos.y)
@@ -186,6 +214,32 @@ func _build_grid() -> void:
 			fire.visible = false
 			root.add_child(fire)
 
+			# 3D wooden siege ladder propped against south face of wall tiles
+			var ladder: Node3D = null
+			if ch == "#":
+				ladder = Node3D.new()
+				var lmat := _make_mat(Color(0.54, 0.36, 0.16))
+				for rx in [-0.22, 0.22]:
+					var rail := MeshInstance3D.new()
+					var rm := BoxMesh.new()
+					rm.size = Vector3(0.06, 1.18, 0.06)
+					rail.mesh = rm
+					rail.position = Vector3(rx, 0.50, 0.58)
+					rail.rotation_degrees = Vector3(-22, 0, 0)
+					rail.material_override = lmat
+					ladder.add_child(rail)
+				for i in range(4):
+					var rung := MeshInstance3D.new()
+					var rgm := BoxMesh.new()
+					rgm.size = Vector3(0.46, 0.05, 0.05)
+					rung.mesh = rgm
+					var frac := float(i + 1) / 5.0
+					rung.position = Vector3(0, 0.12 + frac * 0.86, 0.72 - frac * 0.30)
+					rung.material_override = lmat
+					ladder.add_child(rung)
+				ladder.visible = false
+				root.add_child(ladder)
+
 			var k := GameLogic.tile_key(x, y)
 			_tile_nodes[k] = {
 				"root": root,
@@ -195,6 +249,7 @@ func _build_grid() -> void:
 				"hl": hl,
 				"cost_lbl": cost_lbl,
 				"fire": fire,
+				"ladder": ladder,
 				"ch": ch,
 			}
 
@@ -365,17 +420,22 @@ func sync_all() -> void:
 			var fire: MeshInstance3D = tn.fire
 			var hl: MeshInstance3D = tn.hl
 			var cost_lbl: Label3D = tn.cost_lbl
+			var ladder: Node3D = tn.ladder
 
 			if vis == "unexplored":
 				fog.visible = true
 				fog.material_override.albedo_color = Color(0.05, 0.06, 0.08, 0.94)
 				fire.visible = false
+				if ladder != null:
+					ladder.visible = false
 				if prop != null:
 					prop.visible = false
 			elif vis == "discovered":
 				# Dimmed, showing FROZEN last-known snapshot
 				fog.visible = true
 				fog.material_override.albedo_color = Color(0.05, 0.06, 0.08, 0.48)
+				if ladder != null:
+					ladder.visible = bool(snap.has_ladder)
 				if prop != null:
 					if tn.ch == "G":
 						prop.visible = snap.gate_hp > 0
@@ -384,6 +444,8 @@ func sync_all() -> void:
 				fire.visible = snap.burning
 			else:
 				fog.visible = false
+				if ladder != null:
+					ladder.visible = _game_state.ladders.has(k)
 				if prop != null:
 					if tn.ch == "G":
 						prop.visible = _game_state.gate_hp > 0
