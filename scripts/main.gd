@@ -7,19 +7,23 @@ var hud: HUD
 var sun_light: DirectionalLight3D
 
 func _ready() -> void:
-	# Lighting & sky
+	# Lighting & sky (balanced so ground, props, and walls share a cohesive budget)
 	sun_light = DirectionalLight3D.new()
 	sun_light.rotation_degrees = Vector3(-52, -32, 0)
-	sun_light.light_energy = 1.25
+	sun_light.light_energy = 1.12
+	sun_light.light_color = Color(1.0, 0.97, 0.91)
 	sun_light.shadow_enabled = true
+	sun_light.shadow_opacity = 0.65
 	add_child(sun_light)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.10, 0.13, 0.18)
+	env.background_color = Color(0.11, 0.14, 0.19)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.66, 0.72)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color(0.68, 0.72, 0.78)
+	env.ambient_light_energy = 0.68
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -43,10 +47,6 @@ func _ready() -> void:
 	hud.start_requested.connect(func(r: String, d: String):
 		game_state.start_battle(r, d)
 		camera_rig.recenter()
-	)
-	hud.toggle_ground_requested.connect(func(btn: Button):
-		var is_smooth := map_builder.toggle_smooth_ground()
-		btn.text = "Grid" if is_smooth else "Smooth"
 	)
 
 	game_state.state_changed.connect(_sync_lighting)

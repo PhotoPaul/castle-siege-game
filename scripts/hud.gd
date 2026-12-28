@@ -2,7 +2,6 @@ class_name HUD
 extends CanvasLayer
 
 signal start_requested(role: String, difficulty: String)
-signal toggle_ground_requested(btn: Button)
 
 var _gs: GameState
 var _cam: CameraRig
@@ -141,13 +140,6 @@ func _build_ui() -> void:
 	_style_button(btn_codex, Color(0.46, 0.36, 0.18), Color(0.95, 0.85, 0.60, 0.8))
 	btn_codex.pressed.connect(func(): _codex_panel.visible = not _codex_panel.visible)
 	top_hbox.add_child(btn_codex)
-
-	var btn_ground := Button.new()
-	btn_ground.text = "Grid"
-	btn_ground.custom_minimum_size = Vector2(60, 36)
-	_style_button(btn_ground, Color(0.22, 0.38, 0.30))
-	btn_ground.pressed.connect(func(): emit_signal("toggle_ground_requested", btn_ground))
-	top_hbox.add_child(btn_ground)
 
 	var btn_menu := Button.new()
 	btn_menu.text = "Menu"

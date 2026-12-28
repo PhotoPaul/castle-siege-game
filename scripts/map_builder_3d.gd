@@ -6,15 +6,12 @@ extends Node3D
 var _tile_nodes: Dictionary = {} # "x,y" -> {"root", "base_mesh", "prop", "fog", "highlight", "fire"}
 var _unit_nodes: Dictionary = {} # unit_id -> UnitCard3D
 var _gate_hp_lbl: Label3D
-var _smooth_ground_mesh: MeshInstance3D
-var smooth_ground: bool = true
 var _game_state: GameState
+var _ground_shader: Shader
 
 func setup(gs: GameState) -> void:
 	_game_state = gs
 	_build_grid()
-	_build_smooth_ground()
-	_apply_ground_mode()
 	# Floating Gate HP label
 	_gate_hp_lbl = Label3D.new()
 	_gate_hp_lbl.font_size = 38
@@ -184,19 +181,88 @@ func _make_mat(color: Color, roughness: float = 0.85) -> StandardMaterial3D:
 
 var _terrain_mats: Dictionary = {}
 
-func _get_terrain_mat(ch: String) -> StandardMaterial3D:
+func _get_ground_shader() -> Shader:
+	if _ground_shader != null:
+		return _ground_shader
+	_ground_shader = Shader.new()
+	_ground_shader.code = """
+shader_type spatial;
+render_mode cull_back, depth_draw_opaque;
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 fallback_color : source_color = vec4(0.28, 0.44, 0.24, 1.0);
+uniform float use_texture = 1.0;
+uniform float tile_size = 1.2;
+uniform float saturation = 0.72;
+uniform float value_scale = 0.78;
+uniform float macro_strength = 0.08;
+uniform float grid_opacity = 0.14;
+uniform float grid_width = 0.032;
+
+varying vec3 v_world_pos;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec3 col = use_texture > 0.5 ? texture(albedo_tex, UV).rgb : fallback_color.rgb;
+	// Color & Value pass: desaturate and lower value for figure-ground separation
+	float luma = dot(col, vec3(0.299, 0.587, 0.114));
+	col = mix(vec3(luma), col, saturation) * value_scale;
+	// World-space macro variation to break up repeating tile stamps
+	float n1 = value_noise(v_world_pos.xz * 0.42);
+	float n2 = value_noise(v_world_pos.xz * 1.35 + vec2(11.3, 7.1));
+	float macro = (n1 * 0.65 + n2 * 0.35 - 0.5) * 2.0 * macro_strength;
+	col *= (1.0 + macro);
+	// Separate thin low-opacity tactical grid overlay
+	vec2 cell_uv = fract(v_world_pos.xz / tile_size);
+	vec2 dist_edge = min(cell_uv, 1.0 - cell_uv);
+	float edge = min(dist_edge.x, dist_edge.y);
+	float grid_mask = 1.0 - smoothstep(0.0, grid_width, edge);
+	col = mix(col, col * 0.35, grid_mask * grid_opacity);
+	ALBEDO = clamp(col, 0.0, 1.0);
+	ROUGHNESS = 0.94;
+	SPECULAR = 0.08;
+}
+"""
+	return _ground_shader
+
+func _get_terrain_mat(ch: String) -> ShaderMaterial:
 	if _terrain_mats.has(ch):
 		return _terrain_mats[ch]
-	var m := StandardMaterial3D.new()
-	m.roughness = 0.88
+	var m := ShaderMaterial.new()
+	m.shader = _get_ground_shader()
+	m.set_shader_parameter("tile_size", tile_size)
 	var path := _terrain_texture_path(ch)
 	if ResourceLoader.exists(path):
 		var tex := load(path) as Texture2D
 		if tex != null:
-			m.albedo_texture = tex
-			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			m.set_shader_parameter("albedo_tex", tex)
+			m.set_shader_parameter("use_texture", 1.0)
+		else:
+			m.set_shader_parameter("fallback_color", _terrain_color(ch))
+			m.set_shader_parameter("use_texture", 0.0)
 	else:
-		m.albedo_color = _terrain_color(ch)
+		m.set_shader_parameter("fallback_color", _terrain_color(ch))
+		m.set_shader_parameter("use_texture", 0.0)
 	_terrain_mats[ch] = m
 	return m
 
@@ -228,7 +294,7 @@ func _build_grid() -> void:
 
 			var base := MeshInstance3D.new()
 			var bmesh := BoxMesh.new()
-			bmesh.size = Vector3(tile_size * 0.98, 0.16, tile_size * 0.98)
+			bmesh.size = Vector3(tile_size, 0.16, tile_size)
 			base.mesh = bmesh
 			base.position = Vector3(0, -0.08, 0)
 			base.material_override = _get_terrain_mat(ch)
@@ -325,126 +391,6 @@ func _build_grid() -> void:
 				"ladder": ladder,
 				"ch": ch,
 			}
-
-func _build_smooth_ground() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var border := tile_size * 0.18
-	for y in range(GameLogic.ROWS):
-		for x in range(GameLogic.COLS):
-			var tc := _terrain_color(GameLogic.MAP_ROWS[y][x])
-			var c_n := _edge_color(x, y, 0, -1, tc)
-			var c_s := _edge_color(x, y, 0, 1, tc)
-			var c_w := _edge_color(x, y, -1, 0, tc)
-			var c_e := _edge_color(x, y, 1, 0, tc)
-			var c_nw := _corner_color(x, y)
-			var c_ne := _corner_color(x + 1, y)
-			var c_sw := _corner_color(x, y + 1)
-			var c_se := _corner_color(x + 1, y + 1)
-
-			var x0 := x * tile_size
-			var x1 := (x + 1) * tile_size
-			var z0 := y * tile_size
-			var z1 := (y + 1) * tile_size
-			var ix0 := x0 + border
-			var ix1 := x1 - border
-			var iz0 := z0 + border
-			var iz1 := z1 - border
-
-			# Inner solid tile center (true terrain color)
-			_add_quad(st, Vector3(ix0, 0, iz0), tc, Vector3(ix1, 0, iz0), tc, Vector3(ix1, 0, iz1), tc, Vector3(ix0, 0, iz1), tc)
-			# 4 cardinal edge strips
-			_add_quad(st, Vector3(ix0, 0, z0), c_n, Vector3(ix1, 0, z0), c_n, Vector3(ix1, 0, iz0), tc, Vector3(ix0, 0, iz0), tc)
-			_add_quad(st, Vector3(ix0, 0, iz1), tc, Vector3(ix1, 0, iz1), tc, Vector3(ix1, 0, z1), c_s, Vector3(ix0, 0, z1), c_s)
-			_add_quad(st, Vector3(x0, 0, iz0), c_w, Vector3(ix0, 0, iz0), tc, Vector3(ix0, 0, iz1), tc, Vector3(x0, 0, iz1), c_w)
-			_add_quad(st, Vector3(ix1, 0, iz0), tc, Vector3(x1, 0, iz0), c_e, Vector3(x1, 0, iz1), c_e, Vector3(ix1, 0, iz1), tc)
-			# 4 corner quads
-			_add_quad(st, Vector3(x0, 0, z0), c_nw, Vector3(ix0, 0, z0), c_n, Vector3(ix0, 0, iz0), tc, Vector3(x0, 0, iz0), c_w)
-			_add_quad(st, Vector3(ix1, 0, z0), c_n, Vector3(x1, 0, z0), c_ne, Vector3(x1, 0, iz0), c_e, Vector3(ix1, 0, iz0), tc)
-			_add_quad(st, Vector3(x0, 0, iz1), c_w, Vector3(ix0, 0, iz1), tc, Vector3(ix0, 0, z1), c_s, Vector3(x0, 0, z1), c_sw)
-			_add_quad(st, Vector3(ix1, 0, iz1), tc, Vector3(x1, 0, iz1), c_e, Vector3(x1, 0, z1), c_se, Vector3(ix1, 0, z1), c_s)
-	var mesh := st.commit()
-	_smooth_ground_mesh = MeshInstance3D.new()
-	_smooth_ground_mesh.mesh = mesh
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode cull_back, depth_draw_opaque;
-
-varying vec3 v_world_pos;
-
-void vertex() {
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-
-void fragment() {
-	ivec2 p = ivec2(mod(floor(v_world_pos.xz * 12.0), 4.0));
-	int idx = p.y * 4 + p.x;
-	float b = 0.0;
-	if (idx == 0) b = 0.0;
-	else if (idx == 1) b = 8.0;
-	else if (idx == 2) b = 2.0;
-	else if (idx == 3) b = 10.0;
-	else if (idx == 4) b = 12.0;
-	else if (idx == 5) b = 4.0;
-	else if (idx == 6) b = 14.0;
-	else if (idx == 7) b = 6.0;
-	else if (idx == 8) b = 3.0;
-	else if (idx == 9) b = 11.0;
-	else if (idx == 10) b = 1.0;
-	else if (idx == 11) b = 9.0;
-	else if (idx == 12) b = 15.0;
-	else if (idx == 13) b = 7.0;
-	else if (idx == 14) b = 13.0;
-	else b = 5.0;
-	float threshold = (b / 16.0) - 0.5;
-	float levels = 10.0;
-	vec3 col = floor(COLOR.rgb * levels + 0.5 + threshold * 0.9) / levels;
-	ALBEDO = clamp(col, 0.0, 1.0);
-	ROUGHNESS = 0.88;
-}
-"""
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	_smooth_ground_mesh.material_override = mat
-	add_child(_smooth_ground_mesh)
-
-func _add_quad(st: SurfaceTool, p0: Vector3, c0: Color, p1: Vector3, c1: Color, p2: Vector3, c2: Color, p3: Vector3, c3: Color) -> void:
-	st.set_normal(Vector3.UP); st.set_color(c0); st.add_vertex(p0)
-	st.set_normal(Vector3.UP); st.set_color(c1); st.add_vertex(p1)
-	st.set_normal(Vector3.UP); st.set_color(c2); st.add_vertex(p2)
-	st.set_normal(Vector3.UP); st.set_color(c0); st.add_vertex(p0)
-	st.set_normal(Vector3.UP); st.set_color(c2); st.add_vertex(p2)
-	st.set_normal(Vector3.UP); st.set_color(c3); st.add_vertex(p3)
-
-func _edge_color(x: int, y: int, dx: int, dy: int, tc: Color) -> Color:
-	var nx: int = clamp(x + dx, 0, GameLogic.COLS - 1)
-	var ny: int = clamp(y + dy, 0, GameLogic.ROWS - 1)
-	return tc.lerp(_terrain_color(GameLogic.MAP_ROWS[ny][nx]), 0.5)
-
-func _corner_color(vx: int, vy: int) -> Color:
-	var sum := Color(0, 0, 0, 0)
-	var count := 0
-	for dy in [-1, 0]:
-		for dx in [-1, 0]:
-			var tx: int = clamp(vx + dx, 0, GameLogic.COLS - 1)
-			var ty: int = clamp(vy + dy, 0, GameLogic.ROWS - 1)
-			sum += _terrain_color(GameLogic.MAP_ROWS[ty][tx])
-			count += 1
-	return Color(sum.r / count, sum.g / count, sum.b / count, 1.0)
-
-func toggle_smooth_ground() -> bool:
-	smooth_ground = not smooth_ground
-	_apply_ground_mode()
-	return smooth_ground
-
-func _apply_ground_mode() -> void:
-	if _smooth_ground_mesh != null:
-		_smooth_ground_mesh.visible = smooth_ground
-	for k in _tile_nodes:
-		var base: MeshInstance3D = _tile_nodes[k].base
-		if base != null:
-			base.visible = not smooth_ground
 
 func _terrain_color(ch: String) -> Color:
 	match ch:
