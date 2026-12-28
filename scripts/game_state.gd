@@ -166,6 +166,7 @@ func select_tile(x: int, y: int) -> void:
 	if sel != null and sel.cls == "medic" and not sel.acted and sel.bandages > 0 and clicked_unit != null and clicked_unit.faction == human_faction() and clicked_unit.id != sel.id:
 		for ht in heal_targets:
 			if ht.id == clicked_unit.id:
+				emit_signal("attack_played", sel.id, sel.cls, Vector2i(sel.x, sel.y), Vector2i(clicked_unit.x, clicked_unit.y), "heal")
 				sel.bandages -= 1
 				clicked_unit.hp = min(clicked_unit.max_hp, clicked_unit.hp + 10)
 				clicked_unit.bleeding = false
