@@ -296,7 +296,7 @@ static func can_enter(unit: Dictionary, x: int, y: int, units: Array, destroyed_
 	if ch == "#" or ch == "T":
 		if unit.faction == "enemy" and unit.cls != "ram" and unit.cls != "catapult" and unit.cls != "tower":
 			return true
-		if unit.faction == "player" and (ladders.has(k) or destroyed_walls.has(k)):
+		if unit.faction == "player" and (ladders.has(k) or destroyed_walls.has(k) or on_battlements(unit.x, unit.y, destroyed_walls)):
 			return unit.cls != "ram" and unit.cls != "catapult"
 		return false
 	var info := terrain_info(ch)
