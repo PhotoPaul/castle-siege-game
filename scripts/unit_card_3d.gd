@@ -123,22 +123,26 @@ func _rebuild_bars(hp: int, max_hp: int, armor: int, max_armor: int, mov_left: i
 			var c := Color(0.75, 0.86, 0.98, 1.0) if i < armor else Color(0.16, 0.18, 0.22, 0.85)
 			img.fill_rect(Rect2i(x0, 1, x1 - x0, 5), c)
 
-	# Segmented HP bar middle (y = 8..16)
+	# Clean solid HP bar with subtle 10-HP notch marks (prevents moire/banding on high-HP units)
 	if max_hp > 0:
-		var ratio := float(hp) / float(max_hp)
+		var ratio := clamp(float(hp) / float(max_hp), 0.0, 1.0)
 		var hp_color := Color(0.22, 0.86, 0.34, 1.0)
 		if ratio <= 0.3:
 			hp_color = Color(0.95, 0.22, 0.20, 1.0)
 		elif ratio <= 0.6:
 			hp_color = Color(0.96, 0.76, 0.14, 1.0)
-		var seg_w: float = float(w - 4) / float(max_hp)
-		for i in range(max_hp):
-			var x0 := int(round(2 + i * seg_w))
-			var x1 := int(round(2 + (i + 1) * seg_w)) - 1
-			if x1 <= x0:
-				x1 = x0 + 1
-			var c := hp_color if i < hp else Color(0.12, 0.12, 0.14, 0.88)
-			img.fill_rect(Rect2i(x0, 8, x1 - x0, 8), c)
+		var bar_w: int = w - 4
+		img.fill_rect(Rect2i(2, 8, bar_w, 8), Color(0.12, 0.12, 0.14, 0.90))
+		var fill_w: int = int(round(bar_w * ratio))
+		if fill_w > 0:
+			img.fill_rect(Rect2i(2, 8, fill_w, 8), hp_color)
+		# Subtle tick every 10 HP for easy reading without visual noise
+		var step_hp := 10
+		var hp_mark := step_hp
+		while hp_mark < max_hp:
+			var tx: int = 2 + int(round(float(bar_w) * float(hp_mark) / float(max_hp)))
+			img.fill_rect(Rect2i(tx, 8, 1, 8), Color(0.08, 0.10, 0.12, 0.55))
+			hp_mark += step_hp
 
 	# Action / Movement pips row below HP (y = 19..25) — bright gold = left, dark = spent
 	if max_mov > 0:
