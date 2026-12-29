@@ -402,102 +402,222 @@ func _build_backdrop() -> void:
 	var board_h: float = GameLogic.ROWS * tile_size
 	var center := Vector3(board_w * 0.5, 0.0, board_h * 0.5)
 
-	# Seamless outer ground apron continuing straight out with no border
+	# Seamless matte green ground apron continuing straight out with no border
 	var apron := MeshInstance3D.new()
 	var ap_mesh := PlaneMesh.new()
-	ap_mesh.size = Vector2(180.0, 180.0)
+	ap_mesh.size = Vector2(200.0, 200.0)
 	apron.mesh = ap_mesh
-	apron.position = Vector3(center.x, -0.02, center.z)
-	var ap_mat := _make_mat(Color(0.24, 0.34, 0.21), 0.96)
+	apron.position = Vector3(center.x, -0.025, center.z)
+	var ap_mat := _make_mat(Color(0.32, 0.48, 0.23), 0.96)
 	ap_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	apron.material_override = ap_mat
 	backdrop.add_child(apron)
 
-	# Rear stone courtyard lip behind row 0 so the castle feels anchored
-	var lip := MeshInstance3D.new()
-	var lip_mesh := BoxMesh.new()
-	lip_mesh.size = Vector3(board_w + 4.0, 0.14, 7.0)
-	lip.mesh = lip_mesh
-	lip.position = Vector3(center.x, -0.075, -3.5)
-	lip.material_override = _make_mat(Color(0.42, 0.41, 0.38), 0.95)
-	backdrop.add_child(lip)
+	# Low-poly faceted rolling hills on left/right flanks (keeps center sky open!)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg_x := 36
+	var seg_z := 28
+	var span_x := 92.0
+	var span_z := 76.0
+	var start_x := center.x - span_x * 0.5
+	var start_z := center.z - span_z * 0.5 - 6.0
+	var dx := span_x / seg_x
+	var dz := span_z / seg_z
+	var pts := []
+	for iz in range(seg_z + 1):
+		var row := []
+		for ix in range(seg_x + 1):
+			var wx := start_x + ix * dx
+			var wz := start_z + iz * dz
+			var h := _backdrop_hill_height(wx, wz, board_w, board_h, center)
+			row.append(Vector3(wx, h, wz))
+		pts.append(row)
+	for iz in range(seg_z):
+		for ix in range(seg_x):
+			var p00: Vector3 = pts[iz][ix]
+			var p10: Vector3 = pts[iz][ix + 1]
+			var p01: Vector3 = pts[iz + 1][ix]
+			var p11: Vector3 = pts[iz + 1][ix + 1]
+			if p00.y <= -0.05 and p10.y <= -0.05 and p01.y <= -0.05 and p11.y <= -0.05:
+				continue
+			# Triangle 1 (flat normal)
+			var n1 := (p11 - p00).cross(p10 - p00).normalized()
+			var c1 := Color(0.32, 0.48, 0.22).lerp(Color(0.42, 0.56, 0.26), clamp((p00.y + p10.y + p11.y) / 14.0, 0.0, 1.0))
+			st.set_normal(n1); st.set_color(c1); st.add_vertex(p00)
+			st.set_normal(n1); st.set_color(c1); st.add_vertex(p10)
+			st.set_normal(n1); st.set_color(c1); st.add_vertex(p11)
+			# Triangle 2 (flat normal)
+			var n2 := (p01 - p00).cross(p11 - p00).normalized()
+			var c2 := Color(0.30, 0.46, 0.21).lerp(Color(0.40, 0.54, 0.25), clamp((p00.y + p11.y + p01.y) / 14.0, 0.0, 1.0))
+			st.set_normal(n2); st.set_color(c2); st.add_vertex(p00)
+			st.set_normal(n2); st.set_color(c2); st.add_vertex(p11)
+			st.set_normal(n2); st.set_color(c2); st.add_vertex(p01)
+	var hill_mesh := MeshInstance3D.new()
+	hill_mesh.mesh = st.commit()
+	var hmat := StandardMaterial3D.new()
+	hmat.vertex_color_use_as_albedo = true
+	hmat.roughness = 0.96
+	hmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	hill_mesh.material_override = hmat
+	backdrop.add_child(hill_mesh)
 
-	# Rolling low-poly perimeter hills fading into horizon fog
-	var hill_mat_a := _make_mat(Color(0.23, 0.33, 0.20), 0.96)
-	var hill_mat_b := _make_mat(Color(0.27, 0.36, 0.22), 0.96)
-	var hill_specs := [
-		Vector4(-12.0, 4.0, 10.0, 2.8),
-		Vector4(-18.0, 14.0, 14.0, 3.8),
-		Vector4(-10.0, 26.0, 11.0, 2.6),
-		Vector4(board_w + 12.0, 6.0, 11.0, 3.0),
-		Vector4(board_w + 17.0, 16.0, 13.0, 3.6),
-		Vector4(board_w + 11.0, 27.0, 10.0, 2.4),
-		Vector4(center.x - 10.0, -14.0, 14.0, 3.5),
-		Vector4(center.x + 11.0, -16.0, 16.0, 4.2),
-		Vector4(center.x, -26.0, 22.0, 5.2),
-		Vector4(center.x - 12.0, board_h + 15.0, 15.0, 3.4),
-		Vector4(center.x + 10.0, board_h + 17.0, 14.0, 3.1),
-		Vector4(center.x, board_h + 28.0, 20.0, 4.6),
+	# Outer castle skyline behind row 0 (keep, towers, red/slate roofs)
+	var stone_mat := _make_mat(Color(0.68, 0.65, 0.60), 0.92)
+	var dark_stone_mat := _make_mat(Color(0.50, 0.49, 0.47), 0.92)
+	var roof_red_mat := _make_mat(Color(0.76, 0.28, 0.22), 0.88)
+	var roof_slate_mat := _make_mat(Color(0.38, 0.42, 0.48), 0.88)
+	var wall_parts := [
+		[Vector3(center.x + 2.2, 2.2, -3.2), Vector3(3.4, 4.4, 2.6), stone_mat],
+		[Vector3(center.x - 1.4, 1.5, -2.6), Vector3(2.8, 3.0, 2.2), dark_stone_mat],
+		[Vector3(center.x - 4.8, 1.4, -2.2), Vector3(1.8, 2.8, 1.8), stone_mat],
+		[Vector3(center.x + 5.8, 1.5, -2.2), Vector3(1.8, 3.0, 1.8), stone_mat],
+		[Vector3(-0.6, 1.3, -1.8), Vector3(1.6, 2.6, 1.6), stone_mat],
+		[Vector3(board_w + 0.6, 1.3, -1.8), Vector3(1.6, 2.6, 1.6), stone_mat],
+		[Vector3(center.x, 1.0, -4.4), Vector3(board_w + 1.8, 2.0, 0.8), dark_stone_mat],
 	]
-	for i in range(hill_specs.size()):
-		var hs: Vector4 = hill_specs[i]
-		var hill := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = hs.z
-		sm.height = hs.w * 2.0
-		sm.radial_segments = 16
-		sm.rings = 8
-		hill.mesh = sm
-		hill.position = Vector3(hs.x, -0.35, hs.y)
-		hill.material_override = hill_mat_a if (i % 2 == 0) else hill_mat_b
-		backdrop.add_child(hill)
+	for wp in wall_parts:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = wp[1]
+		m.mesh = bm
+		m.position = wp[0]
+		m.material_override = wp[2]
+		backdrop.add_child(m)
+	var roof_specs := [
+		[Vector3(center.x + 2.2, 4.9, -3.2), 2.3, 1.4, roof_slate_mat],
+		[Vector3(center.x - 4.8, 3.35, -2.2), 1.35, 1.3, roof_red_mat],
+		[Vector3(center.x + 5.8, 3.55, -2.2), 1.35, 1.3, roof_red_mat],
+		[Vector3(-0.6, 3.15, -1.8), 1.25, 1.2, roof_red_mat],
+		[Vector3(board_w + 0.6, 3.15, -1.8), 1.25, 1.2, roof_red_mat],
+	]
+	for rs in roof_specs:
+		var r := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = rs[1]
+		cm.height = rs[2]
+		cm.radial_segments = 4
+		r.mesh = cm
+		r.position = rs[0]
+		r.rotation_degrees = Vector3(0, 45, 0)
+		r.material_override = rs[3]
+		backdrop.add_child(r)
 
-	# Distant stylized trees scattered around flanks & behind hills
+	# Low-poly puffy white clouds in the blue sky behind the castle
+	var cloud_mat := _make_mat(Color(0.95, 0.97, 0.99), 0.98)
+	cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var cloud_centers := [
+		Vector3(center.x - 16.0, 12.5, -28.0),
+		Vector3(center.x - 2.0, 15.0, -34.0),
+		Vector3(center.x + 16.0, 13.5, -30.0),
+		Vector3(center.x + 28.0, 11.5, -26.0),
+	]
+	for cc in cloud_centers:
+		var cnode := Node3D.new()
+		cnode.position = cc
+		for puff in [Vector4(0, 0, 0, 2.2), Vector4(-2.0, -0.35, 0.2, 1.5), Vector4(2.1, -0.3, -0.1, 1.65), Vector4(0.9, 0.6, 0.1, 1.4)]:
+			var pm := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = puff.w
+			sm.height = puff.w * 1.25
+			sm.radial_segments = 8
+			sm.rings = 5
+			pm.mesh = sm
+			pm.position = Vector3(puff.x, puff.y, puff.z)
+			pm.material_override = cloud_mat
+			cnode.add_child(pm)
+		backdrop.add_child(cnode)
+
+	# Varied low-poly trees (pine + broadleaf) and small grey boulders on flanking hills
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.12
-	trunk_mesh.bottom_radius = 0.16
-	trunk_mesh.height = 0.7
-	var canopy_mesh := CylinderMesh.new()
-	canopy_mesh.top_radius = 0.0
-	canopy_mesh.bottom_radius = 0.55
-	canopy_mesh.height = 1.35
-	var trunk_mat := _make_mat(Color(0.32, 0.24, 0.16), 0.95)
-	var canopy_mat := _make_mat(Color(0.18, 0.30, 0.17), 0.95)
+	trunk_mesh.top_radius = 0.10
+	trunk_mesh.bottom_radius = 0.14
+	trunk_mesh.height = 0.65
+	var pine_mesh_1 := CylinderMesh.new()
+	pine_mesh_1.top_radius = 0.0
+	pine_mesh_1.bottom_radius = 0.62
+	pine_mesh_1.height = 1.15
+	var pine_mesh_2 := CylinderMesh.new()
+	pine_mesh_2.top_radius = 0.0
+	pine_mesh_2.bottom_radius = 0.45
+	pine_mesh_2.height = 0.95
+	var round_mesh := SphereMesh.new()
+	round_mesh.radius = 0.52
+	round_mesh.height = 0.95
+	round_mesh.radial_segments = 7
+	round_mesh.rings = 4
+	var trunk_mat := _make_mat(Color(0.32, 0.22, 0.14), 0.95)
+	var pine_mat := _make_mat(Color(0.18, 0.36, 0.18), 0.95)
+	var round_mat := _make_mat(Color(0.28, 0.46, 0.20), 0.95)
+	var rock_mat := _make_mat(Color(0.50, 0.51, 0.52), 0.96)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4201
-	for i in range(44):
-		var side := i % 4
-		var tx := 0.0
-		var tz := 0.0
-		if side == 0: # west
-			tx = rng.randf_range(-11.0, -2.2)
-			tz = rng.randf_range(-2.0, board_h + 6.0)
-		elif side == 1: # east
-			tx = rng.randf_range(board_w + 2.2, board_w + 11.0)
-			tz = rng.randf_range(-2.0, board_h + 6.0)
-		elif side == 2: # south (beyond attacker spawn)
-			tx = rng.randf_range(-8.0, board_w + 8.0)
-			tz = rng.randf_range(board_h + 2.5, board_h + 12.0)
-		else: # north (beyond castle rear)
-			tx = rng.randf_range(-10.0, board_w + 10.0)
-			tz = rng.randf_range(-14.0, -6.5)
-		var sc := rng.randf_range(0.85, 1.55)
+	for i in range(72):
+		var side := i % 2
+		var tx := rng.randf_range(-19.0, -1.8) if side == 0 else rng.randf_range(board_w + 1.8, board_w + 19.0)
+		var tz := rng.randf_range(-10.0, board_h + 6.0)
+		var ty: float = max(0.0, _backdrop_hill_height(tx, tz, board_w, board_h, center))
+		var sc := rng.randf_range(0.85, 1.45)
 		var tree := Node3D.new()
-		tree.position = Vector3(tx, 0.0, tz)
+		tree.position = Vector3(tx, ty - 0.05, tz)
 		tree.scale = Vector3.ONE * sc
 		var tr := MeshInstance3D.new()
 		tr.mesh = trunk_mesh
-		tr.position = Vector3(0, 0.35, 0)
+		tr.position = Vector3(0, 0.32, 0)
 		tr.material_override = trunk_mat
 		tree.add_child(tr)
-		var cn := MeshInstance3D.new()
-		cn.mesh = canopy_mesh
-		cn.position = Vector3(0, 1.15, 0)
-		cn.material_override = canopy_mat
-		tree.add_child(cn)
+		if i % 3 == 0:
+			var bl := MeshInstance3D.new()
+			bl.mesh = round_mesh
+			bl.position = Vector3(0, 0.95, 0)
+			bl.material_override = round_mat
+			tree.add_child(bl)
+		else:
+			var p1 := MeshInstance3D.new()
+			p1.mesh = pine_mesh_1
+			p1.position = Vector3(0, 0.95, 0)
+			p1.material_override = pine_mat
+			tree.add_child(p1)
+			var p2 := MeshInstance3D.new()
+			p2.mesh = pine_mesh_2
+			p2.position = Vector3(0, 1.50, 0)
+			p2.material_override = pine_mat
+			tree.add_child(p2)
 		backdrop.add_child(tree)
 
+	for i in range(18):
+		var rx := rng.randf_range(-14.0, -1.5) if (i % 2 == 0) else rng.randf_range(board_w + 1.5, board_w + 14.0)
+		var rz := rng.randf_range(-4.0, board_h + 4.0)
+		var ry: float = max(0.0, _backdrop_hill_height(rx, rz, board_w, board_h, center))
+		var rock := MeshInstance3D.new()
+		var rm := SphereMesh.new()
+		rm.radius = rng.randf_range(0.28, 0.55)
+		rm.height = rm.radius * 1.1
+		rm.radial_segments = 6
+		rm.rings = 3
+		rock.mesh = rm
+		rock.position = Vector3(rx, ry + 0.08, rz)
+		rock.material_override = rock_mat
+		backdrop.add_child(rock)
+
+func _backdrop_hill_height(wx: float, wz: float, board_w: float, board_h: float, _center: Vector3) -> float:
+	# Keep the playable board and central castle sky corridor completely flat/open
+	var dist_x := 0.0
+	if wx < -0.5:
+		dist_x = -0.5 - wx
+	elif wx > board_w + 0.5:
+		dist_x = wx - (board_w + 0.5)
+	if dist_x <= 0.0:
+		return -0.2
+	var rise := clamp(dist_x / 18.0, 0.0, 1.0)
+	var wave := 0.55 + 0.45 * sin(wx * 0.17 + wz * 0.13) + 0.25 * cos(wz * 0.23 - wx * 0.11)
+	var h := rise * rise * 5.8 * wave
+	# Slightly taper down in front of camera so south edge stays clean
+	if wz > board_h + 4.0:
+		h *= clamp(1.0 - (wz - (board_h + 4.0)) / 18.0, 0.25, 1.0)
+	return h
 func _terrain_color(ch: String) -> Color:
 	match ch:
 		"C": return Color(0.56, 0.54, 0.48)

@@ -11,18 +11,18 @@ var _sky_mat: ProceduralSkyMaterial
 func _ready() -> void:
 	# Lighting & dynamic sky
 	sun_light = DirectionalLight3D.new()
-	sun_light.rotation_degrees = Vector3(-52, -32, 0)
-	sun_light.light_energy = 1.12
-	sun_light.light_color = Color(1.0, 0.97, 0.91)
+	sun_light.rotation_degrees = Vector3(-48, -32, 0)
+	sun_light.light_energy = 0.88
+	sun_light.light_color = Color(1.0, 0.96, 0.88)
 	sun_light.shadow_enabled = true
-	sun_light.shadow_opacity = 0.65
+	sun_light.shadow_opacity = 0.55
 	add_child(sun_light)
 
 	_sky_mat = ProceduralSkyMaterial.new()
-	_sky_mat.sky_curve = 0.14
-	_sky_mat.ground_curve = 0.08
-	_sky_mat.sun_angle_max = 28.0
-	_sky_mat.sun_curve = 0.12
+	_sky_mat.sky_curve = 0.20
+	_sky_mat.ground_curve = 0.12
+	_sky_mat.sun_angle_max = 10.0
+	_sky_mat.sun_curve = 0.08
 	var sky := Sky.new()
 	sky.sky_material = _sky_mat
 
@@ -30,14 +30,16 @@ func _ready() -> void:
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.68, 0.72, 0.78)
-	_env.ambient_light_energy = 0.68
+	_env.ambient_light_color = Color(0.58, 0.68, 0.80)
+	_env.ambient_light_energy = 0.42
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	_env.tonemap_exposure = 1.0
+	_env.tonemap_exposure = 0.92
 	_env.fog_enabled = true
-	_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	_env.fog_density = 0.0085
-	_env.fog_sky_affect = 0.25
+	_env.fog_mode = Environment.FOG_MODE_DEPTH
+	_env.fog_depth_begin = 34.0
+	_env.fog_depth_end = 96.0
+	_env.fog_depth_curve = 1.4
+	_env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = _env
 	add_child(we)
@@ -110,14 +112,15 @@ func _sync_lighting() -> void:
 		_env.fog_light_color = Color(0.80, 0.83, 0.86)
 		_env.fog_density = 0.024
 	else:
-		sun_light.rotation_degrees = Vector3(-52, -32, 0)
-		sun_light.light_energy = 1.12
-		sun_light.light_color = Color(1.0, 0.97, 0.91)
-		_sky_mat.sky_top_color = Color(0.28, 0.52, 0.82)
-		_sky_mat.sky_horizon_color = Color(0.72, 0.82, 0.90)
-		_sky_mat.ground_horizon_color = Color(0.56, 0.64, 0.56)
-		_sky_mat.ground_bottom_color = Color(0.24, 0.30, 0.22)
-		_env.ambient_light_color = Color(0.68, 0.72, 0.78)
-		_env.ambient_light_energy = 0.68
-		_env.fog_light_color = Color(0.72, 0.82, 0.90)
-		_env.fog_density = 0.0085
+		sun_light.rotation_degrees = Vector3(-48, -32, 0)
+		sun_light.light_energy = 0.88
+		sun_light.light_color = Color(1.0, 0.96, 0.88)
+		_sky_mat.sky_top_color = Color(0.20, 0.54, 0.88)
+		_sky_mat.sky_horizon_color = Color(0.62, 0.82, 0.95)
+		_sky_mat.ground_horizon_color = Color(0.46, 0.58, 0.42)
+		_sky_mat.ground_bottom_color = Color(0.22, 0.30, 0.18)
+		_env.ambient_light_color = Color(0.58, 0.68, 0.80)
+		_env.ambient_light_energy = 0.42
+		_env.fog_light_color = Color(0.62, 0.82, 0.95)
+		_env.fog_depth_begin = 34.0
+		_env.fog_depth_end = 96.0
