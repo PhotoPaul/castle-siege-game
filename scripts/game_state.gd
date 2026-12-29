@@ -213,7 +213,7 @@ func select_tile(x: int, y: int) -> void:
 		if sel.cls == "ram" and kdist == 1:
 			_attack_keep(sel, Vector2i(x, y))
 			return
-		if kdist == 1 and sel.cls != "catapult" and sel.cls != "archer":
+		if kdist == 1 and sel.cls != "catapult" and sel.cls != "archer" and not ladders.has(GameLogic.tile_key(x, y)):
 			_attack_keep(sel, Vector2i(x, y))
 			return
 
