@@ -7,6 +7,7 @@ var hud: HUD
 var sun_light: DirectionalLight3D
 var _env: Environment
 var _sky_mat: ProceduralSkyMaterial
+var _bg_music: AudioStreamPlayer
 
 func _ready() -> void:
 	# Lighting & dynamic sky
@@ -64,6 +65,17 @@ func _ready() -> void:
 		game_state.start_battle(r, d)
 		camera_rig.recenter()
 	)
+	_setup_music()
+	hud.toggle_music_requested.connect(func(btn: Button):
+		if _bg_music == null:
+			return
+		if _bg_music.playing:
+			_bg_music.stop()
+			btn.text = "♪ Off"
+		else:
+			_bg_music.play(0.0)
+			btn.text = "♪ On"
+	)
 
 	game_state.state_changed.connect(_sync_lighting)
 	game_state.unit_focused.connect(func(x: int, y: int): camera_rig.focus_on_tile(x, y))
@@ -71,6 +83,18 @@ func _ready() -> void:
 	var updater := AppUpdater.new()
 	updater.status_message.connect(func(t: String, b: String): game_state.emit_signal("event_message", t, b))
 	add_child(updater)
+
+func _setup_music() -> void:
+	_bg_music = AudioStreamPlayer.new()
+	_bg_music.volume_db = -12.0
+	var path := "res://assets/audio/bg_music.ogg"
+	if ResourceLoader.exists(path):
+		var stream := load(path)
+		if stream is AudioStreamOggVorbis:
+			stream.loop = true
+		_bg_music.stream = stream
+		_bg_music.autoplay = true
+	add_child(_bg_music)
 
 	_sync_lighting()
 
