@@ -554,24 +554,43 @@ func _run_ai_turn() -> void:
 			continue
 		u.acted = false
 		u.braced = false
+		var was_vis: bool = is_unit_visible_to_human(u)
 		var plan := GameLogic.plan_ai_action(u, units, destroyed_walls, burning, ladders, gate_hp, difficulty, keep_hp)
 		if plan.action == "attack":
-			emit_signal("attack_played", u.id, u.cls, Vector2i(u.x, u.y), Vector2i(plan.target.x, plan.target.y), str(u.get("shot_mode", "")))
-			var res := GameLogic.resolve_attack(u, plan.target, destroyed_walls, weather, is_night, rng)
-			if is_unit_visible_to_human(plan.target) or is_unit_visible_to_human(u):
-				emit_signal("floating_text", plan.target.x, plan.target.y, res.text, res.kind)
+			var target: Dictionary = plan.target
+			var vis_any: bool = was_vis or is_unit_visible_to_human(target)
+			if vis_any:
+				var dist := GameLogic.manhattan(Vector2i(u.x, u.y), Vector2i(target.x, target.y))
+				var is_ranged: bool = (u.cls == "archer" or u.cls == "catapult") and dist > 1
+				var impact_delay: float = 0.72 if is_ranged else 0.28
+				emit_signal("attack_played", u.id, u.cls, Vector2i(u.x, u.y), Vector2i(target.x, target.y), str(u.get("shot_mode", "")))
+				await get_tree().create_timer(impact_delay).timeout
+				var res := GameLogic.resolve_attack(u, target, destroyed_walls, weather, is_night, rng)
+				emit_signal("floating_text", target.x, target.y, res.text, res.kind)
+				emit_signal("state_changed")
+				await get_tree().create_timer(0.45).timeout
+			else:
+				GameLogic.resolve_attack(u, target, destroyed_walls, weather, is_night, rng)
 		elif plan.action == "move":
 			var to: Vector2i = plan.to
 			u.x = to.x
 			u.y = to.y
-			_trigger_overwatch(u)
+			var now_vis: bool = was_vis or is_unit_visible_to_human(u)
+			if now_vis:
+				emit_signal("state_changed")
+				await get_tree().create_timer(0.65).timeout
+			var ow_fired := await _trigger_overwatch(u)
+			if ow_fired:
+				emit_signal("state_changed")
+				await get_tree().create_timer(0.42).timeout
 		elif plan.action == "brace":
 			u.braced = true
 		u.acted = true
 
 	_advance_turn()
 
-func _trigger_overwatch(moving_enemy: Dictionary) -> void:
+func _trigger_overwatch(moving_enemy: Dictionary) -> bool:
+	var fired := false
 	for ow in units:
 		if ow.hp <= 0 or ow.faction != human_faction() or not ow.overwatch or ow.ammo == 0:
 			continue
@@ -580,14 +599,18 @@ func _trigger_overwatch(moving_enemy: Dictionary) -> void:
 		if dist >= ow.min_range and dist <= max_r:
 			if GameLogic.has_line_of_sight(Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y), destroyed_walls, burning):
 				ow.overwatch = false
+				fired = true
 				emit_signal("attack_played", ow.id, ow.cls, Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y), "")
+				await get_tree().create_timer(0.72).timeout
 				var res := GameLogic.resolve_attack(ow, moving_enemy, destroyed_walls, weather, is_night, rng)
 				emit_signal("floating_text", moving_enemy.x, moving_enemy.y, "OW: %s" % res.text, res.kind)
 				add_log("OVERWATCH! %s shoots %s: %s" % [ow.name, moving_enemy.name, res.text])
+				emit_signal("state_changed")
 				if moving_enemy.hp <= 0:
 					emit_signal("floating_text", moving_enemy.x, moving_enemy.y, "SLAIN", "kill")
 					add_log("%s is slain by overwatch!" % moving_enemy.name)
 					break
+	return fired
 
 func _advance_turn() -> void:
 	turn += 1
