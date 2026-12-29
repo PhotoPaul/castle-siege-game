@@ -171,7 +171,7 @@ func tile_world_pos(x: int, y: int) -> Vector3:
 	elif ch == "^":
 		h = 0.55
 	elif ch == "K":
-		h = 0.95
+		h = 1.65
 	return Vector3((x + 0.5) * tile_size, h, (y + 0.5) * tile_size)
 
 func _make_mat(color: Color, roughness: float = 0.85) -> StandardMaterial3D:

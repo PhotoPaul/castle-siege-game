@@ -204,6 +204,19 @@ func select_tile(x: int, y: int) -> void:
 					emit_signal("state_changed")
 				return
 
+	# Breach the Keep directly by clicking a Keep tile (catapult in range, ram adjacent, or regular unit adjacent)
+	if sel != null and not sel.acted and sel.faction == "player" and keep_hp > 0 and GameLogic.is_keep_tile(x, y):
+		var kdist := GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y))
+		if sel.cls == "catapult" and sel.ammo != 0 and kdist >= sel.min_range and kdist <= sel.max_range:
+			_catapult_attack_keep(sel, Vector2i(x, y))
+			return
+		if sel.cls == "ram" and kdist == 1:
+			_attack_keep(sel, Vector2i(x, y))
+			return
+		if kdist == 1 and sel.cls != "catapult" and sel.cls != "archer":
+			_attack_keep(sel, Vector2i(x, y))
+			return
+
 	# Move if clicking a reachable tile (spend actual BFS path cost shown on the tile)
 	if sel != null and reachable.has(k):
 		var cost: int = max(1, int(reachable_costs.get(k, GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)))))
@@ -285,6 +298,44 @@ func _catapult_attack_gate(attacker: Dictionary, gate_pos: Vector2i) -> void:
 	if gate_hp <= 0:
 		emit_signal("event_message", "Gate Breached!", "The castle gate has been smashed open!")
 		add_log("The castle gate is BREACHED!")
+	_recompute_visibility()
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+
+func _attack_keep(attacker: Dictionary, keep_pos: Vector2i) -> void:
+	attacker.acted = true
+	attacker.mov_left = 0
+	var dmg: int = (12 + rng.randi_range(0, 4)) if attacker.cls == "ram" else max(4, int(attacker.atk) - 2 + rng.randi_range(0, 2))
+	keep_hp = max(0, keep_hp - dmg)
+	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), keep_pos, "melee")
+	emit_signal("floating_text", keep_pos.x, keep_pos.y, "KEEP -%d" % dmg, "crit")
+	add_log("%s strikes the Keep for %d (%d/%d left)!" % [attacker.name, dmg, keep_hp, max_keep_hp])
+	if keep_hp <= 0:
+		emit_signal("event_message", "Keep Breached!", "The Keep doors have been smashed open!")
+		add_log("The Keep is BREACHED!")
+	_recompute_visibility()
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
+
+func _catapult_attack_keep(attacker: Dictionary, keep_pos: Vector2i) -> void:
+	attacker.acted = true
+	var mode: String = attacker.shot_mode
+	if int(attacker.ammo_types.get(mode, 0)) > 0:
+		attacker.ammo_types[mode] = int(attacker.ammo_types[mode]) - 1
+	attacker.ammo = int(attacker.ammo_types.get(mode, 0))
+	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), keep_pos, mode)
+	emit_signal("state_changed")
+	await get_tree().create_timer(1.15).timeout
+	var dmg: int = (12 + rng.randi_range(0, 4)) if mode == "boulder" else (4 if mode == "scatter" else 6)
+	keep_hp = max(0, keep_hp - dmg)
+	emit_signal("floating_text", keep_pos.x, keep_pos.y, "KEEP -%d" % dmg, "crit")
+	add_log("%s [%s] hits the Keep for %d (%d/%d left)!" % [attacker.name, mode.capitalize(), dmg, keep_hp, max_keep_hp])
+	if mode == "fire":
+		burning[GameLogic.tile_key(keep_pos.x, keep_pos.y)] = 3
+		emit_signal("floating_text", keep_pos.x, keep_pos.y, "FIRE!", "fire")
+	if keep_hp <= 0:
+		emit_signal("event_message", "Keep Breached!", "The Keep doors have been smashed open!")
+		add_log("The Keep is BREACHED!")
 	_recompute_visibility()
 	_refresh_selection_overlays()
 	emit_signal("state_changed")

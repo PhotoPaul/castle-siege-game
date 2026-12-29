@@ -577,8 +577,8 @@ func _refresh() -> void:
 
 	_unit_panel.visible = true
 	var tod := "Night" if _gs.is_night else "Day"
-	_top_label.text = "T%d | %s | %s | Wind %s | %s | Gate %d/%d" % [
-		_gs.turn, tod, _gs.weather.capitalize(), _gs.wind, _gs.role.capitalize(), _gs.gate_hp, _gs.max_gate_hp
+	_top_label.text = "T%d | %s | %s | Wind %s | %s | Gate %d/%d | Keep %d/%d" % [
+		_gs.turn, tod, _gs.weather.capitalize(), _gs.wind, _gs.role.capitalize(), _gs.gate_hp, _gs.max_gate_hp, _gs.keep_hp, _gs.max_keep_hp
 	]
 	_btn_end.disabled = _gs.phase != "player"
 
@@ -648,7 +648,7 @@ func _refresh() -> void:
 			var nx: int = u.x + d.x
 			var ny: int = u.y + d.y
 			var nk := GameLogic.tile_key(nx, ny)
-			if GameLogic.in_bounds(nx, ny) and GameLogic.terrain_char(nx, ny, _gs.destroyed_walls) == "#" and not _gs.ladders.has(nk):
+			if GameLogic.in_bounds(nx, ny) and (GameLogic.terrain_char(nx, ny, _gs.destroyed_walls) == "#" or (GameLogic.terrain_char(nx, ny, _gs.destroyed_walls) == "K" and _gs.keep_hp > 0)) and not _gs.ladders.has(nk):
 				adj_wall = true
 				break
 	_btn_ladder.visible = can_act and adj_wall
