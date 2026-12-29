@@ -12,6 +12,9 @@ var hitbox: Area3D
 
 var _current_tile := Vector2i.ZERO
 var _move_tween: Tween
+var _model_root: Node3D
+var _anim_player: AnimationPlayer
+var _is_3d := false
 var _is_selected := false
 var _pulse_time := 0.0
 var _last_hp := -1
@@ -40,6 +43,10 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	sprite.position = Vector3(0, 0.58, 0)
 	add_child(sprite)
+
+	# Experimental 3D animated Paladin model for knights
+	if unit.cls == "knight":
+		_setup_paladin_model(unit.faction)
 
 	# Full-height click/tap hitbox so clicking anywhere on the vertical card selects/attacks it
 	hitbox = Area3D.new()
@@ -181,11 +188,28 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 	hitbox.set_meta("tile_y", unit.y)
 
 	if tile_pos != _current_tile:
+		var delta_tile := tile_pos - _current_tile
 		_current_tile = tile_pos
 		if _move_tween != null and _move_tween.is_valid():
 			_move_tween.kill()
+		if _is_3d and _model_root != null:
+			var travel_dir := tile_world_pos - position
+			if travel_dir.length() > 0.01:
+				_model_root.rotation.y = atan2(travel_dir.x, travel_dir.z)
+			_play_anim("walk")
 		_move_tween = create_tween()
 		_move_tween.tween_property(self, "position", tile_world_pos, 0.62).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if _is_3d:
+			var d := delta_tile
+			_move_tween.tween_callback(func():
+				if _model_root != null:
+					# Round facing to dominant cardinal direction (ties go to North/South)
+					if abs(d.x) > abs(d.y):
+						_model_root.rotation.y = PI * 0.5 if d.x > 0 else -PI * 0.5
+					else:
+						_model_root.rotation.y = 0.0 if d.y > 0 else PI
+				_play_anim("idle")
+			)
 	elif _move_tween == null or not _move_tween.is_running():
 		position = tile_world_pos
 
@@ -239,11 +263,82 @@ func _process(delta: float) -> void:
 		var sm: StandardMaterial3D = sel_ring.material_override
 		sm.emission_energy_multiplier = 1.2 + 0.7 * (0.5 + 0.5 * sin(_pulse_time))
 
+func _setup_paladin_model(faction: String) -> void:
+	var model_path := "res://assets/models/paladin/paladin.fbx"
+	if not ResourceLoader.exists(model_path):
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return
+	_is_3d = true
+	sprite.visible = false
+	_model_root = Node3D.new()
+	_model_root.scale = Vector3.ONE * 0.62
+	# Mixamo faces +Z: defenders face South (0.0), attackers face North (PI)
+	_model_root.rotation.y = PI if faction == "player" else 0.0
+	add_child(_model_root)
+	var inst := packed.instantiate()
+	_model_root.add_child(inst)
+
+	_anim_player = _find_anim_player(inst)
+	if _anim_player == null:
+		_anim_player = AnimationPlayer.new()
+		inst.add_child(_anim_player)
+
+	var lib := AnimationLibrary.new()
+	_add_fbx_anim(lib, "idle", "res://assets/models/paladin/idle.fbx", true)
+	_add_fbx_anim(lib, "walk", "res://assets/models/paladin/walk.fbx", true)
+	_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
+	if _anim_player.has_animation_library("paladin"):
+		_anim_player.remove_animation_library("paladin")
+	_anim_player.add_animation_library("paladin", lib)
+	_play_anim("idle")
+
+func _find_anim_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node
+	for child in node.get_children():
+		var found := _find_anim_player(child)
+		if found != null:
+			return found
+	return null
+
+func _add_fbx_anim(lib: AnimationLibrary, anim_name: String, fbx_path: String, should_loop: bool) -> void:
+	if not ResourceLoader.exists(fbx_path):
+		return
+	var packed := load(fbx_path) as PackedScene
+	if packed == null:
+		return
+	var tmp := packed.instantiate()
+	var ap := _find_anim_player(tmp)
+	if ap != null:
+		var list := ap.get_animation_list()
+		if list.size() > 0:
+			var anim := ap.get_animation(list[0]).duplicate() as Animation
+			if anim != null:
+				anim.loop_mode = Animation.LOOP_LINEAR if should_loop else Animation.LOOP_NONE
+				lib.add_animation(anim_name, anim)
+	tmp.free()
+
+func _play_anim(anim_name: String) -> void:
+	if _anim_player == null:
+		return
+	var full := "paladin/" + anim_name
+	if _anim_player.has_animation(full):
+		_anim_player.play(full, 0.15)
+
 func play_melee_bounce(target_world_pos: Vector3) -> void:
 	var home := position
 	var lunge_pos := home.lerp(target_world_pos, 0.58)
+	if _is_3d and _model_root != null:
+		var dir := target_world_pos - home
+		if dir.length() > 0.01:
+			_model_root.rotation.y = atan2(dir.x, dir.z)
+		_play_anim("slash")
 	if _move_tween != null and _move_tween.is_valid():
 		_move_tween.kill()
 	_move_tween = create_tween()
 	_move_tween.tween_property(self, "position", lunge_pos, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_move_tween.tween_property(self, "position", home, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if _is_3d:
+		_move_tween.tween_callback(func(): _play_anim("idle"))
