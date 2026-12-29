@@ -810,6 +810,9 @@ func sync_all() -> void:
 			var hl: MeshInstance3D = tn.hl
 			var cost_lbl: Label3D = tn.cost_lbl
 			var ladder: Node3D = tn.ladder
+			var tile_top_y: float = tile_world_pos(x, y).y
+			hl.position.y = tile_top_y + 0.02
+			cost_lbl.position.y = tile_top_y + 0.22
 
 			if vis == "unexplored":
 				fog.visible = true

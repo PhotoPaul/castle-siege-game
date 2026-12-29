@@ -454,12 +454,31 @@ func _check_auto_finish(u: Dictionary) -> void:
 	add_log("%s auto-braces (no actions left)." % u.name)
 	_auto_select_next(0.70)
 
+var _ai_running: bool = false
+
 func _auto_select_next(delay_sec: float = 0.45) -> void:
 	if delay_sec > 0.0:
 		await get_tree().create_timer(delay_sec).timeout
-	var nxt = cycle_ready_unit(1)
-	if nxt != null:
-		emit_signal("unit_focused", nxt.x, nxt.y)
+	var nxt: Dictionary = {}
+	for u in units:
+		if u.hp > 0 and u.faction == human_faction() and not u.acted and not u.routed:
+			nxt = u
+			break
+	if nxt.is_empty():
+		return
+	# Deselect while camera moves so accidental taps don't command the next unit
+	selected_unit_id = ""
+	reachable.clear()
+	reachable_costs.clear()
+	attack_targets.clear()
+	emit_signal("state_changed")
+	emit_signal("unit_focused", nxt.x, nxt.y)
+	await get_tree().create_timer(0.50).timeout
+	if _ai_running or nxt.hp <= 0 or nxt.acted:
+		return
+	selected_unit_id = nxt.id
+	_refresh_selection_overlays()
+	emit_signal("state_changed")
 
 func brace_selected() -> void:
 	var sel = get_selected_unit()
@@ -599,6 +618,9 @@ func end_player_turn() -> void:
 	_run_ai_turn()
 
 func _run_ai_turn() -> void:
+	if _ai_running:
+		return
+	_ai_running = true
 	var faction := ai_faction()
 	for u in units:
 		if u.hp <= 0 or u.faction != faction or u.routed:
@@ -638,6 +660,7 @@ func _run_ai_turn() -> void:
 			u.braced = true
 		u.acted = true
 
+	_ai_running = false
 	_advance_turn()
 
 func _trigger_overwatch(moving_enemy: Dictionary) -> bool:
