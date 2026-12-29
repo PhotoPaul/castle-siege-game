@@ -475,6 +475,9 @@ func _build_backdrop() -> void:
 		[Vector3(-0.6, 1.3, -1.8), Vector3(1.6, 2.6, 1.6), stone_mat],
 		[Vector3(board_w + 0.6, 1.3, -1.8), Vector3(1.6, 2.6, 1.6), stone_mat],
 		[Vector3(center.x, 1.0, -4.4), Vector3(board_w + 1.8, 2.0, 0.8), dark_stone_mat],
+		# Perpendicular side curtain walls (areas 2 & 3) enclosing the courtyard
+		[Vector3(0.05, 0.52, 1.75), Vector3(0.75, 1.04, 7.2), stone_mat],
+		[Vector3(board_w - 0.05, 0.52, 1.75), Vector3(0.75, 1.04, 7.2), stone_mat],
 	]
 	for wp in wall_parts:
 		var m := MeshInstance3D.new()
@@ -484,6 +487,16 @@ func _build_backdrop() -> void:
 		m.position = wp[0]
 		m.material_override = wp[2]
 		backdrop.add_child(m)
+	# Battlements along both perpendicular side walls
+	for sx in [0.05, board_w - 0.05]:
+		for bi in range(8):
+			var merlon := MeshInstance3D.new()
+			var mm := BoxMesh.new()
+			mm.size = Vector3(0.32, 0.28, 0.44)
+			merlon.mesh = mm
+			merlon.position = Vector3(sx, 1.16, -1.2 + bi * 0.88)
+			merlon.material_override = stone_mat
+			backdrop.add_child(merlon)
 	var roof_specs := [
 		[Vector3(center.x + 2.2, 4.9, -3.2), 2.3, 1.4, roof_slate_mat],
 		[Vector3(center.x - 4.8, 3.35, -2.2), 1.35, 1.3, roof_red_mat],
@@ -554,10 +567,19 @@ func _build_backdrop() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4201
-	for i in range(72):
-		var side := i % 2
-		var tx := rng.randf_range(-19.0, -1.8) if side == 0 else rng.randf_range(board_w + 1.8, board_w + 19.0)
-		var tz := rng.randf_range(-10.0, board_h + 6.0)
+	for i in range(105):
+		var side := i % 3
+		var tx := 0.0
+		var tz := 0.0
+		if side == 0: # west
+			tx = rng.randf_range(-19.0, -1.8)
+			tz = rng.randf_range(-10.0, board_h + 12.0)
+		elif side == 1: # east
+			tx = rng.randf_range(board_w + 1.8, board_w + 19.0)
+			tz = rng.randf_range(-10.0, board_h + 12.0)
+		else: # south (area 1 — filled for when camera rotates)
+			tx = rng.randf_range(-14.0, board_w + 14.0)
+			tz = rng.randf_range(board_h + 1.8, board_h + 16.0)
 		var ty: float = max(0.0, _backdrop_hill_height(tx, tz, board_w, board_h, center))
 		var sc := rng.randf_range(0.85, 1.45)
 		var tree := Node3D.new()
@@ -603,20 +625,22 @@ func _build_backdrop() -> void:
 		backdrop.add_child(rock)
 
 func _backdrop_hill_height(wx: float, wz: float, board_w: float, board_h: float, _center: Vector3) -> float:
-	# Keep the playable board and central castle sky corridor completely flat/open
+	# Keep the playable board and central castle sky corridor flat/open,
+	# while rolling hills surround West, East, and South (area 1).
 	var dist_x := 0.0
 	if wx < -0.5:
 		dist_x = -0.5 - wx
 	elif wx > board_w + 0.5:
 		dist_x = wx - (board_w + 0.5)
-	if dist_x <= 0.0:
+	var dist_s := 0.0
+	if wz > board_h + 1.2:
+		dist_s = wz - (board_h + 1.2)
+	var d: float = max(dist_x, dist_s * 0.72)
+	if d <= 0.0:
 		return -0.2
-	var rise: float = clamp(dist_x / 18.0, 0.0, 1.0)
+	var rise: float = clamp(d / 18.0, 0.0, 1.0)
 	var wave: float = 0.55 + 0.45 * sin(wx * 0.17 + wz * 0.13) + 0.25 * cos(wz * 0.23 - wx * 0.11)
 	var h: float = rise * rise * 5.8 * wave
-	# Slightly taper down in front of camera so south edge stays clean
-	if wz > board_h + 4.0:
-		h *= float(clamp(1.0 - (wz - (board_h + 4.0)) / 18.0, 0.25, 1.0))
 	return h
 func _terrain_color(ch: String) -> Color:
 	match ch:
