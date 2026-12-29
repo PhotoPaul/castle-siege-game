@@ -125,7 +125,7 @@ func _rebuild_bars(hp: int, max_hp: int, armor: int, max_armor: int, mov_left: i
 
 	# Clean solid HP bar with subtle 10-HP notch marks (prevents moire/banding on high-HP units)
 	if max_hp > 0:
-		var ratio := clamp(float(hp) / float(max_hp), 0.0, 1.0)
+		var ratio: float = clamp(float(hp) / float(max_hp), 0.0, 1.0)
 		var hp_color := Color(0.22, 0.86, 0.34, 1.0)
 		if ratio <= 0.3:
 			hp_color = Color(0.95, 0.22, 0.20, 1.0)
