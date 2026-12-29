@@ -192,13 +192,15 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 		_current_tile = tile_pos
 		if _move_tween != null and _move_tween.is_valid():
 			_move_tween.kill()
+		var travel_dir := tile_world_pos - position
+		var travel_dist := travel_dir.length()
+		var move_dur: float = clamp(travel_dist / 2.2, 0.48, 2.4)
 		if _is_3d and _model_root != null:
-			var travel_dir := tile_world_pos - position
-			if travel_dir.length() > 0.01:
+			if travel_dist > 0.01:
 				_model_root.rotation.y = atan2(travel_dir.x, travel_dir.z)
 			_play_anim("walk")
 		_move_tween = create_tween()
-		_move_tween.tween_property(self, "position", tile_world_pos, 0.62).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_move_tween.tween_property(self, "position", tile_world_pos, move_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		if _is_3d:
 			var d := delta_tile
 			_move_tween.tween_callback(func():
@@ -274,6 +276,7 @@ func _setup_paladin_model(faction: String) -> void:
 	sprite.visible = false
 	_model_root = Node3D.new()
 	_model_root.scale = Vector3.ONE * 0.62
+	_model_root.position.y = 0.05 # flush on top of faction ring (y=0.03 + height/2=0.02)
 	# Mixamo faces +Z: defenders face South (0.0), attackers face North (PI)
 	_model_root.rotation.y = PI if faction == "player" else 0.0
 	add_child(_model_root)
@@ -325,6 +328,7 @@ func _play_anim(anim_name: String) -> void:
 		return
 	var full := "paladin/" + anim_name
 	if _anim_player.has_animation(full):
+		_anim_player.speed_scale = 1.45 if anim_name == "walk" else 1.0
 		_anim_player.play(full, 0.15)
 
 func play_melee_bounce(target_world_pos: Vector3) -> void:
