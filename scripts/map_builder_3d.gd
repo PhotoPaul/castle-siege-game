@@ -171,7 +171,7 @@ func tile_world_pos(x: int, y: int) -> Vector3:
 	elif ch == "^":
 		h = 0.55
 	elif ch == "K":
-		h = 0.35
+		h = 0.95
 	return Vector3((x + 0.5) * tile_size, h, (y + 0.5) * tile_size)
 
 func _make_mat(color: Color, roughness: float = 0.85) -> StandardMaterial3D:
@@ -354,9 +354,9 @@ func _build_grid() -> void:
 			fire.visible = false
 			root.add_child(fire)
 
-			# 3D wooden siege ladder propped against south face of wall tiles
+			# 3D wooden siege ladder propped against wall or Keep face
 			var ladder: Node3D = null
-			if ch == "#":
+			if ch == "#" or ch == "K":
 				ladder = Node3D.new()
 				var lmat := _make_mat(Color(0.54, 0.36, 0.16))
 				for rx in [-0.22, 0.22]:

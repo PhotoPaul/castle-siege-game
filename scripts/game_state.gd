@@ -20,6 +20,8 @@ var wind: String = "E"
 var is_night: bool = false
 var gate_hp: int = 30
 var max_gate_hp: int = 30
+var keep_hp: int = 24
+var max_keep_hp: int = 24
 var supply_wagon: int = 18
 var castle_stores: int = 20
 
@@ -90,6 +92,8 @@ func start_battle(p_role: String, p_difficulty: String) -> void:
 	is_night = false
 	gate_hp = 30
 	max_gate_hp = 30
+	keep_hp = 24
+	max_keep_hp = 24
 	supply_wagon = 18
 	castle_stores = 20
 	destroyed_walls.clear()
@@ -483,7 +487,7 @@ func raise_ladder_selected() -> void:
 		var nx: int = sel.x + d.x
 		var ny: int = sel.y + d.y
 		var nk := GameLogic.tile_key(nx, ny)
-		if GameLogic.in_bounds(nx, ny) and GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" and not ladders.has(nk):
+		if GameLogic.in_bounds(nx, ny) and (GameLogic.terrain_char(nx, ny, destroyed_walls) == "#" or (GameLogic.terrain_char(nx, ny, destroyed_walls) == "K" and keep_hp > 0)) and not ladders.has(nk):
 			var rot_y := 0.0
 			if d == Vector2i(0, 1):
 				rot_y = 180.0
@@ -550,7 +554,7 @@ func _run_ai_turn() -> void:
 			continue
 		u.acted = false
 		u.braced = false
-		var plan := GameLogic.plan_ai_action(u, units, destroyed_walls, burning, ladders, gate_hp)
+		var plan := GameLogic.plan_ai_action(u, units, destroyed_walls, burning, ladders, gate_hp, difficulty, keep_hp)
 		if plan.action == "attack":
 			emit_signal("attack_played", u.id, u.cls, Vector2i(u.x, u.y), Vector2i(plan.target.x, plan.target.y), str(u.get("shot_mode", "")))
 			var res := GameLogic.resolve_attack(u, plan.target, destroyed_walls, weather, is_night, rng)

@@ -9,10 +9,11 @@ const COLS: int = 12
 const ROWS: int = 16
 const RELIEF_TURN: int = 14
 const KEEP_POS := Vector2i(5, 0)
+const KEEP_TILES: Array[Vector2i] = [Vector2i(4, 0), Vector2i(5, 0), Vector2i(6, 0)]
 const GATE_TILES: Array[Vector2i] = [Vector2i(5, 4), Vector2i(6, 4)]
 
 const MAP_ROWS: Array[String] = [
-	"CCCCCKCCCCCC",
+	"CCCCKKKCCCCC",
 	"CCCCCCCCCCCC",
 	"CCCCCCCCCCCC",
 	"CCCCCCCCCCCC",
@@ -321,7 +322,13 @@ static func unit_at(units: Array, x: int, y: int) -> Variant:
 			return u
 	return null
 
-static func can_enter(unit: Dictionary, x: int, y: int, units: Array, destroyed_walls: Dictionary, ladders: Dictionary, gate_hp: int) -> bool:
+static func is_keep_tile(x: int, y: int) -> bool:
+	for k in KEEP_TILES:
+		if k.x == x and k.y == y:
+			return true
+	return false
+
+static func can_enter(unit: Dictionary, x: int, y: int, units: Array, destroyed_walls: Dictionary, ladders: Dictionary, gate_hp: int, keep_hp: int = 24) -> bool:
 	if not in_bounds(x, y):
 		return false
 	var occ = unit_at(units, x, y)
@@ -333,6 +340,13 @@ static func can_enter(unit: Dictionary, x: int, y: int, units: Array, destroyed_
 		return false
 	if ch == "G":
 		return gate_hp <= 0 or unit.faction == "enemy"
+	if ch == "K":
+		if unit.faction == "enemy":
+			return unit.cls != "ram" and unit.cls != "catapult" and unit.cls != "tower"
+		if unit.faction == "player":
+			if keep_hp <= 0 or ladders.has(k) or destroyed_walls.has(k) or is_keep_tile(unit.x, unit.y):
+				return unit.cls != "ram" and unit.cls != "catapult"
+		return false
 	if ch == "#" or ch == "T":
 		if unit.faction == "enemy" and unit.cls != "ram" and unit.cls != "catapult" and unit.cls != "tower":
 			return true
@@ -410,7 +424,7 @@ static func reachable_costs(unit: Dictionary, units: Array, destroyed_walls: Dic
 				queue.append({"x": nx, "y": ny, "cost": new_cost})
 	return costs
 
-static func targets_from(unit: Dictionary, units: Array, destroyed_walls: Dictionary, burning: Dictionary) -> Array:
+static func targets_from(unit: Dictionary, units: Array, destroyed_walls: Dictionary, burning: Dictionary, ladders: Dictionary = {}, keep_hp: int = 24) -> Array:
 	var targets: Array = []
 	if unit.cls == "archer" or unit.cls == "catapult":
 		if unit.ammo == 0:
@@ -423,9 +437,13 @@ static func targets_from(unit: Dictionary, units: Array, destroyed_walls: Dictio
 		var dist := manhattan(Vector2i(unit.x, unit.y), Vector2i(other.x, other.y))
 		if dist < min_r or dist > max_r:
 			continue
-		# Ground units cannot melee-attack defenders on intact walls/towers
-		if dist == 1 and not on_battlements(unit.x, unit.y, destroyed_walls) and on_battlements(other.x, other.y, destroyed_walls):
-			continue
+		# Ground units cannot melee-attack defenders on intact walls/towers/Keep unless a ladder is placed there
+		var ok := tile_key(other.x, other.y)
+		var other_on_wall := on_battlements(other.x, other.y, destroyed_walls)
+		var other_on_keep := is_keep_tile(other.x, other.y) and keep_hp > 0
+		if dist == 1 and not on_battlements(unit.x, unit.y, destroyed_walls) and not is_keep_tile(unit.x, unit.y):
+			if (other_on_wall or other_on_keep) and not ladders.has(ok):
+				continue
 		if unit.cls != "catapult" and dist > 1:
 			if not has_line_of_sight(Vector2i(unit.x, unit.y), Vector2i(other.x, other.y), destroyed_walls, burning):
 				continue
@@ -561,10 +579,20 @@ static func check_end(units: Array, role: String) -> String:
 		return "won"
 	return ""
 
-static func plan_ai_action(unit: Dictionary, units: Array, destroyed_walls: Dictionary, burning: Dictionary, ladders: Dictionary, gate_hp: int) -> Dictionary:
-	var targets := targets_from(unit, units, destroyed_walls, burning)
+static func plan_ai_action(unit: Dictionary, units: Array, destroyed_walls: Dictionary, burning: Dictionary, ladders: Dictionary, gate_hp: int, difficulty: String = "knight", keep_hp: int = 24) -> Dictionary:
+	var targets := targets_from(unit, units, destroyed_walls, burning, ladders, keep_hp)
+	var is_defender: bool = (unit.faction == "enemy")
+	var diff := difficulty.to_lower()
+	var intact: bool = (gate_hp > 0 and destroyed_walls.is_empty())
+
 	if targets.size() > 0:
-		targets.sort_custom(func(a, b): return a.hp < b.hp)
+		if is_defender and diff == "warlord":
+			# Option 3: target priority scoring
+			targets.sort_custom(func(a, b):
+				return _ai_target_score(unit, a) > _ai_target_score(unit, b)
+			)
+		else:
+			targets.sort_custom(func(a, b): return a.hp < b.hp)
 		return {"action": "attack", "target": targets[0]}
 
 	var enemies: Array = []
@@ -578,18 +606,65 @@ static func plan_ai_action(unit: Dictionary, units: Array, destroyed_walls: Dict
 	if reach.is_empty():
 		return {"action": "brace"}
 
-	var goal: Vector2i = KEEP_POS if unit.faction == "player" else Vector2i(enemies[0].x, enemies[0].y)
-	if unit.faction == "enemy" and unit.cls == "captain":
+	if is_defender and unit.cls == "captain":
 		return {"action": "brace"}
 
-	var best_pos := Vector2i(unit.x, unit.y)
-	var best_dist := manhattan(best_pos, goal)
+	# Squire: original greedy charge AI
+	if not is_defender or diff == "squire":
+		var goal: Vector2i = KEEP_POS if unit.faction == "player" else Vector2i(enemies[0].x, enemies[0].y)
+		var best_pos := Vector2i(unit.x, unit.y)
+		var best_dist := manhattan(best_pos, goal)
+		for k in reach:
+			var pos: Vector2i = reach[k]
+			var d := manhattan(pos, goal)
+			if d < best_dist:
+				best_dist = d
+				best_pos = pos
+		if best_pos != Vector2i(unit.x, unit.y):
+			return {"action": "move", "to": best_pos}
+		return {"action": "brace"}
+
+	# Knight (Option 1: Garrison Stance) & Warlord (Options 1 + 2 + 3)
+	var best_p := Vector2i(unit.x, unit.y)
+	var best_s: float = -9999.0
+	var candidates: Array = [Vector2i(unit.x, unit.y)]
 	for k in reach:
-		var pos: Vector2i = reach[k]
-		var d := manhattan(pos, goal)
-		if d < best_dist:
-			best_dist = d
-			best_pos = pos
-	if best_pos != Vector2i(unit.x, unit.y):
-		return {"action": "move", "to": best_pos}
+		candidates.append(reach[k])
+	for pos in candidates:
+		if intact and pos.y > 4:
+			continue # Hold the castle while gate & walls are intact
+		var ch := terrain_char(pos.x, pos.y, destroyed_walls)
+		var score: float = 0.0
+		if diff == "warlord" and burning.has(tile_key(pos.x, pos.y)):
+			score -= 30.0
+		if unit.cls == "archer":
+			if ch == "#" or ch == "T" or ch == "K":
+				score += 25.0 # Hold high ground / battlements / Keep
+		elif diff == "warlord" and unit.cls == "medic":
+			for ally in units:
+				if ally.hp > 0 and ally.faction == unit.faction and ally.hp < ally.max_hp:
+					score -= float(manhattan(pos, Vector2i(ally.x, ally.y))) * 2.0
+		else:
+			var goal_g := Vector2i(5, 3) if intact else Vector2i(enemies[0].x, enemies[0].y)
+			score -= float(manhattan(pos, goal_g)) * 2.0
+			if not intact and ch == "K":
+				score += 6.0 # Defend the Keep once breached
+		if score > best_s:
+			best_s = score
+			best_p = pos
+	if best_p != Vector2i(unit.x, unit.y):
+		return {"action": "move", "to": best_p}
 	return {"action": "brace"}
+
+static func _ai_target_score(attacker: Dictionary, target: Dictionary) -> float:
+	var score: float = 0.0
+	if target.hp <= attacker.atk:
+		score += 100.0 # Lethal finish bonus
+	if target.cls == "ram":
+		score += 45.0
+	elif target.cls == "catapult":
+		score += 35.0
+	elif target.cls == "medic":
+		score += 25.0
+	score += max(0.0, 20.0 - float(target.hp))
+	return score
