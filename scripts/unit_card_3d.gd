@@ -333,16 +333,20 @@ func _play_anim(anim_name: String) -> void:
 
 func play_melee_bounce(target_world_pos: Vector3) -> void:
 	var home := position
-	var lunge_pos := home.lerp(target_world_pos, 0.58)
 	if _is_3d and _model_root != null:
 		var dir := target_world_pos - home
 		if dir.length() > 0.01:
 			_model_root.rotation.y = atan2(dir.x, dir.z)
 		_play_anim("slash")
+		if _move_tween != null and _move_tween.is_valid():
+			_move_tween.kill()
+		_move_tween = create_tween()
+		_move_tween.tween_interval(1.05)
+		_move_tween.tween_callback(func(): _play_anim("idle"))
+		return
+	var lunge_pos := home.lerp(target_world_pos, 0.58)
 	if _move_tween != null and _move_tween.is_valid():
 		_move_tween.kill()
 	_move_tween = create_tween()
 	_move_tween.tween_property(self, "position", lunge_pos, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_move_tween.tween_property(self, "position", home, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	if _is_3d:
-		_move_tween.tween_callback(func(): _play_anim("idle"))
