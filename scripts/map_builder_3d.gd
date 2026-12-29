@@ -611,12 +611,12 @@ func _backdrop_hill_height(wx: float, wz: float, board_w: float, board_h: float,
 		dist_x = wx - (board_w + 0.5)
 	if dist_x <= 0.0:
 		return -0.2
-	var rise := clamp(dist_x / 18.0, 0.0, 1.0)
-	var wave := 0.55 + 0.45 * sin(wx * 0.17 + wz * 0.13) + 0.25 * cos(wz * 0.23 - wx * 0.11)
-	var h := rise * rise * 5.8 * wave
+	var rise: float = clamp(dist_x / 18.0, 0.0, 1.0)
+	var wave: float = 0.55 + 0.45 * sin(wx * 0.17 + wz * 0.13) + 0.25 * cos(wz * 0.23 - wx * 0.11)
+	var h: float = rise * rise * 5.8 * wave
 	# Slightly taper down in front of camera so south edge stays clean
 	if wz > board_h + 4.0:
-		h *= clamp(1.0 - (wz - (board_h + 4.0)) / 18.0, 0.25, 1.0)
+		h *= float(clamp(1.0 - (wz - (board_h + 4.0)) / 18.0, 0.25, 1.0))
 	return h
 func _terrain_color(ch: String) -> Color:
 	match ch:
