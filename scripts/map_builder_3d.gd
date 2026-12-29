@@ -380,6 +380,34 @@ func _build_grid() -> void:
 				ladder.visible = false
 				root.add_child(ladder)
 
+			# Dropped arrow bundle / quiver marker
+			var quiver := Node3D.new()
+			var q_mat := _make_mat(Color(0.56, 0.34, 0.16), 0.78)
+			var f_mat := _make_mat(Color(0.95, 0.85, 0.35), 0.65)
+			var q_bag := MeshInstance3D.new()
+			var qm := CylinderMesh.new()
+			qm.top_radius = 0.08
+			qm.bottom_radius = 0.065
+			qm.height = 0.24
+			q_bag.mesh = qm
+			q_bag.position = Vector3(0.0, 0.10, 0.0)
+			q_bag.rotation_degrees = Vector3(0, 0, 28)
+			q_bag.material_override = q_mat
+			quiver.add_child(q_bag)
+			for ax in [-0.04, 0.0, 0.04]:
+				var shaft := MeshInstance3D.new()
+				var sm := CylinderMesh.new()
+				sm.top_radius = 0.015
+				sm.bottom_radius = 0.015
+				sm.height = 0.34
+				shaft.mesh = sm
+				shaft.position = Vector3(ax - 0.06, 0.20, ax * 0.6)
+				shaft.rotation_degrees = Vector3(0, 0, 28)
+				shaft.material_override = f_mat
+				quiver.add_child(shaft)
+			quiver.visible = false
+			root.add_child(quiver)
+
 			var k := GameLogic.tile_key(x, y)
 			_tile_nodes[k] = {
 				"root": root,
@@ -390,6 +418,7 @@ func _build_grid() -> void:
 				"cost_lbl": cost_lbl,
 				"fire": fire,
 				"ladder": ladder,
+				"quiver": quiver,
 				"ch": ch,
 			}
 
@@ -814,11 +843,14 @@ func sync_all() -> void:
 			hl.position.y = tile_top_y + 0.02
 			cost_lbl.position.y = tile_top_y + 0.22
 			fire.position.y = tile_top_y + 0.35
+			var quiver: Node3D = tn.quiver
+			quiver.position.y = tile_top_y + 0.06
 
 			if vis == "unexplored":
 				fog.visible = true
 				fog.material_override.albedo_color = Color(0.05, 0.06, 0.08, 0.94)
 				fire.visible = false
+				quiver.visible = false
 				if ladder != null:
 					ladder.visible = false
 				if prop != null:
@@ -836,6 +868,7 @@ func sync_all() -> void:
 					else:
 						prop.visible = not snap.destroyed
 				fire.visible = snap.burning
+				quiver.visible = false
 			else:
 				fog.visible = false
 				if ladder != null:
@@ -847,6 +880,7 @@ func sync_all() -> void:
 					else:
 						prop.visible = not _game_state.destroyed_walls.has(k)
 				fire.visible = _game_state.burning.has(k)
+				quiver.visible = _game_state.arrow_piles.has(k)
 
 			if target_keys.has(k) and vis == "visible":
 				hl.visible = true
