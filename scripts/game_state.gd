@@ -259,7 +259,7 @@ func _refresh_selection_overlays() -> void:
 		return
 	reachable = GameLogic.reachable_tiles(sel, units, destroyed_walls, ladders, gate_hp)
 	reachable_costs = GameLogic.reachable_costs(sel, units, destroyed_walls, ladders, gate_hp)
-	attack_targets = GameLogic.targets_from(sel, units, destroyed_walls, burning)
+	attack_targets = GameLogic.targets_from(sel, units, destroyed_walls, burning, ladders, keep_hp)
 	if sel.cls == "medic" and sel.bandages > 0:
 		for u in units:
 			if u.hp > 0 and u.faction == human_faction() and u.id != sel.id:
