@@ -5,9 +5,11 @@ var map_builder: MapBuilder3D
 var camera_rig: CameraRig
 var hud: HUD
 var sun_light: DirectionalLight3D
+var _env: Environment
+var _sky_mat: ProceduralSkyMaterial
 
 func _ready() -> void:
-	# Lighting & sky (balanced so ground, props, and walls share a cohesive budget)
+	# Lighting & dynamic sky
 	sun_light = DirectionalLight3D.new()
 	sun_light.rotation_degrees = Vector3(-52, -32, 0)
 	sun_light.light_energy = 1.12
@@ -16,16 +18,28 @@ func _ready() -> void:
 	sun_light.shadow_opacity = 0.65
 	add_child(sun_light)
 
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.11, 0.14, 0.19)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.68, 0.72, 0.78)
-	env.ambient_light_energy = 0.68
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.0
+	_sky_mat = ProceduralSkyMaterial.new()
+	_sky_mat.sky_curve = 0.14
+	_sky_mat.ground_curve = 0.08
+	_sky_mat.sun_angle_max = 28.0
+	_sky_mat.sun_curve = 0.12
+	var sky := Sky.new()
+	sky.sky_material = _sky_mat
+
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_SKY
+	_env.sky = sky
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Color(0.68, 0.72, 0.78)
+	_env.ambient_light_energy = 0.68
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.tonemap_exposure = 1.0
+	_env.fog_enabled = true
+	_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	_env.fog_density = 0.0085
+	_env.fog_sky_affect = 0.25
 	var we := WorldEnvironment.new()
-	we.environment = env
+	we.environment = _env
 	add_child(we)
 
 	# Core nodes
@@ -56,16 +70,54 @@ func _ready() -> void:
 	updater.status_message.connect(func(t: String, b: String): game_state.emit_signal("event_message", t, b))
 	add_child(updater)
 
+	_sync_lighting()
+
 func _sync_lighting() -> void:
 	if game_state.is_night:
+		sun_light.rotation_degrees = Vector3(-38, 140, 0)
 		sun_light.light_energy = 0.45
 		sun_light.light_color = Color(0.62, 0.72, 1.0)
+		_sky_mat.sky_top_color = Color(0.05, 0.08, 0.16)
+		_sky_mat.sky_horizon_color = Color(0.14, 0.19, 0.30)
+		_sky_mat.ground_horizon_color = Color(0.12, 0.16, 0.24)
+		_sky_mat.ground_bottom_color = Color(0.05, 0.07, 0.10)
+		_env.ambient_light_color = Color(0.36, 0.44, 0.62)
+		_env.ambient_light_energy = 0.55
+		_env.fog_light_color = Color(0.14, 0.19, 0.30)
+		_env.fog_density = 0.011
 	elif game_state.weather == "rain":
+		sun_light.rotation_degrees = Vector3(-58, -28, 0)
 		sun_light.light_energy = 0.78
 		sun_light.light_color = Color(0.80, 0.86, 0.94)
+		_sky_mat.sky_top_color = Color(0.36, 0.42, 0.49)
+		_sky_mat.sky_horizon_color = Color(0.58, 0.63, 0.69)
+		_sky_mat.ground_horizon_color = Color(0.42, 0.46, 0.50)
+		_sky_mat.ground_bottom_color = Color(0.22, 0.25, 0.26)
+		_env.ambient_light_color = Color(0.62, 0.67, 0.74)
+		_env.ambient_light_energy = 0.65
+		_env.fog_light_color = Color(0.58, 0.63, 0.69)
+		_env.fog_density = 0.014
 	elif game_state.weather == "fog":
+		sun_light.rotation_degrees = Vector3(-50, -32, 0)
 		sun_light.light_energy = 0.85
 		sun_light.light_color = Color(0.88, 0.90, 0.92)
+		_sky_mat.sky_top_color = Color(0.68, 0.72, 0.76)
+		_sky_mat.sky_horizon_color = Color(0.80, 0.83, 0.86)
+		_sky_mat.ground_horizon_color = Color(0.66, 0.69, 0.70)
+		_sky_mat.ground_bottom_color = Color(0.38, 0.41, 0.40)
+		_env.ambient_light_color = Color(0.74, 0.77, 0.80)
+		_env.ambient_light_energy = 0.75
+		_env.fog_light_color = Color(0.80, 0.83, 0.86)
+		_env.fog_density = 0.024
 	else:
-		sun_light.light_energy = 1.25
-		sun_light.light_color = Color(1.0, 0.97, 0.90)
+		sun_light.rotation_degrees = Vector3(-52, -32, 0)
+		sun_light.light_energy = 1.12
+		sun_light.light_color = Color(1.0, 0.97, 0.91)
+		_sky_mat.sky_top_color = Color(0.28, 0.52, 0.82)
+		_sky_mat.sky_horizon_color = Color(0.72, 0.82, 0.90)
+		_sky_mat.ground_horizon_color = Color(0.56, 0.64, 0.56)
+		_sky_mat.ground_bottom_color = Color(0.24, 0.30, 0.22)
+		_env.ambient_light_color = Color(0.68, 0.72, 0.78)
+		_env.ambient_light_energy = 0.68
+		_env.fog_light_color = Color(0.72, 0.82, 0.90)
+		_env.fog_density = 0.0085

@@ -12,6 +12,7 @@ var _ground_shader: Shader
 func setup(gs: GameState) -> void:
 	_game_state = gs
 	_build_grid()
+	_build_backdrop()
 	# Floating Gate HP label
 	_gate_hp_lbl = Label3D.new()
 	_gate_hp_lbl.font_size = 38
@@ -391,6 +392,111 @@ func _build_grid() -> void:
 				"ladder": ladder,
 				"ch": ch,
 			}
+
+func _build_backdrop() -> void:
+	var backdrop := Node3D.new()
+	backdrop.name = "WorldBackdrop"
+	add_child(backdrop)
+
+	var board_w: float = GameLogic.COLS * tile_size
+	var board_h: float = GameLogic.ROWS * tile_size
+	var center := Vector3(board_w * 0.5, 0.0, board_h * 0.5)
+
+	# Seamless outer ground apron continuing straight out with no border
+	var apron := MeshInstance3D.new()
+	var ap_mesh := PlaneMesh.new()
+	ap_mesh.size = Vector2(180.0, 180.0)
+	apron.mesh = ap_mesh
+	apron.position = Vector3(center.x, -0.02, center.z)
+	var ap_mat := _make_mat(Color(0.24, 0.34, 0.21), 0.96)
+	ap_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	apron.material_override = ap_mat
+	backdrop.add_child(apron)
+
+	# Rear stone courtyard lip behind row 0 so the castle feels anchored
+	var lip := MeshInstance3D.new()
+	var lip_mesh := BoxMesh.new()
+	lip_mesh.size = Vector3(board_w + 4.0, 0.14, 7.0)
+	lip.mesh = lip_mesh
+	lip.position = Vector3(center.x, -0.075, -3.5)
+	lip.material_override = _make_mat(Color(0.42, 0.41, 0.38), 0.95)
+	backdrop.add_child(lip)
+
+	# Rolling low-poly perimeter hills fading into horizon fog
+	var hill_mat_a := _make_mat(Color(0.23, 0.33, 0.20), 0.96)
+	var hill_mat_b := _make_mat(Color(0.27, 0.36, 0.22), 0.96)
+	var hill_specs := [
+		Vector4(-12.0, 4.0, 10.0, 2.8),
+		Vector4(-18.0, 14.0, 14.0, 3.8),
+		Vector4(-10.0, 26.0, 11.0, 2.6),
+		Vector4(board_w + 12.0, 6.0, 11.0, 3.0),
+		Vector4(board_w + 17.0, 16.0, 13.0, 3.6),
+		Vector4(board_w + 11.0, 27.0, 10.0, 2.4),
+		Vector4(center.x - 10.0, -14.0, 14.0, 3.5),
+		Vector4(center.x + 11.0, -16.0, 16.0, 4.2),
+		Vector4(center.x, -26.0, 22.0, 5.2),
+		Vector4(center.x - 12.0, board_h + 15.0, 15.0, 3.4),
+		Vector4(center.x + 10.0, board_h + 17.0, 14.0, 3.1),
+		Vector4(center.x, board_h + 28.0, 20.0, 4.6),
+	]
+	for i in range(hill_specs.size()):
+		var hs: Vector4 = hill_specs[i]
+		var hill := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = hs.z
+		sm.height = hs.w * 2.0
+		sm.radial_segments = 16
+		sm.rings = 8
+		hill.mesh = sm
+		hill.position = Vector3(hs.x, -0.35, hs.y)
+		hill.material_override = hill_mat_a if (i % 2 == 0) else hill_mat_b
+		backdrop.add_child(hill)
+
+	# Distant stylized trees scattered around flanks & behind hills
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.12
+	trunk_mesh.bottom_radius = 0.16
+	trunk_mesh.height = 0.7
+	var canopy_mesh := CylinderMesh.new()
+	canopy_mesh.top_radius = 0.0
+	canopy_mesh.bottom_radius = 0.55
+	canopy_mesh.height = 1.35
+	var trunk_mat := _make_mat(Color(0.32, 0.24, 0.16), 0.95)
+	var canopy_mat := _make_mat(Color(0.18, 0.30, 0.17), 0.95)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4201
+	for i in range(44):
+		var side := i % 4
+		var tx := 0.0
+		var tz := 0.0
+		if side == 0: # west
+			tx = rng.randf_range(-11.0, -2.2)
+			tz = rng.randf_range(-2.0, board_h + 6.0)
+		elif side == 1: # east
+			tx = rng.randf_range(board_w + 2.2, board_w + 11.0)
+			tz = rng.randf_range(-2.0, board_h + 6.0)
+		elif side == 2: # south (beyond attacker spawn)
+			tx = rng.randf_range(-8.0, board_w + 8.0)
+			tz = rng.randf_range(board_h + 2.5, board_h + 12.0)
+		else: # north (beyond castle rear)
+			tx = rng.randf_range(-10.0, board_w + 10.0)
+			tz = rng.randf_range(-14.0, -6.5)
+		var sc := rng.randf_range(0.85, 1.55)
+		var tree := Node3D.new()
+		tree.position = Vector3(tx, 0.0, tz)
+		tree.scale = Vector3.ONE * sc
+		var tr := MeshInstance3D.new()
+		tr.mesh = trunk_mesh
+		tr.position = Vector3(0, 0.35, 0)
+		tr.material_override = trunk_mat
+		tree.add_child(tr)
+		var cn := MeshInstance3D.new()
+		cn.mesh = canopy_mesh
+		cn.position = Vector3(0, 1.15, 0)
+		cn.material_override = canopy_mat
+		tree.add_child(cn)
+		backdrop.add_child(tree)
 
 func _terrain_color(ch: String) -> Color:
 	match ch:

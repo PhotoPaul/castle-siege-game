@@ -27,6 +27,7 @@ var _touch_moved: bool = false
 func _ready() -> void:
 	cam = Camera3D.new()
 	cam.fov = 50.0
+	cam.far = 220.0
 	cam.current = true
 	add_child(cam)
 	position = Vector3(GameLogic.COLS * tile_size * 0.5, 0.0, GameLogic.ROWS * tile_size * 0.55)
