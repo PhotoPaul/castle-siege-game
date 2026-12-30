@@ -824,6 +824,14 @@ func _build_prop(ch: String) -> Node3D:
 			return null
 	return n
 
+func reload_units() -> void:
+	for uid in _unit_nodes:
+		var node: Node = _unit_nodes[uid]
+		if node != null:
+			node.queue_free()
+	_unit_nodes.clear()
+	sync_all()
+
 func sync_all() -> void:
 	if _game_state == null:
 		return

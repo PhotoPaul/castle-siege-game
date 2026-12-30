@@ -7,6 +7,7 @@ extends Node
 # and mounts them via ProjectSettings.load_resource_pack().
 
 signal status_message(title: String, body: String)
+signal pack_ready(pack_name: String)
 signal sync_finished()
 
 const MANIFEST_URL := "https://photopaul.github.io/castle-siege-game/packs/manifest.json"
@@ -18,6 +19,8 @@ var _queue: Array = []
 var _remote_manifest: Dictionary = {}
 var _local_manifest: Dictionary = {}
 var _current_pack: Dictionary = {}
+var _total_to_download := 0
+var _downloaded_count := 0
 var _downloading := false
 var _last_pct := -1
 
@@ -41,9 +44,9 @@ func _process(_delta: float) -> void:
 	var got := _http.get_downloaded_bytes()
 	if total > 0:
 		var pct := int(clamp(float(got) * 100.0 / float(total), 0.0, 100.0))
-		if pct != _last_pct and (pct % 10 == 0 or pct == 100):
+		if pct != _last_pct and (pct % 5 == 0 or pct == 100):
 			_last_pct = pct
-			emit_signal("status_message", "Assets: %s" % str(_current_pack.get("name", "")), "%d%%" % pct)
+			emit_signal("status_message", "Downloading assets (%d/%d)" % [_downloaded_count + 1, _total_to_download], "%s — %d%%" % [str(_current_pack.get("name", "")), pct])
 
 func _load_local_manifest() -> void:
 	if not FileAccess.file_exists(LOCAL_MANIFEST):
@@ -97,11 +100,14 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 			_local_manifest["packs"][pname] = _current_pack
 			_save_local_manifest()
 			ProjectSettings.load_resource_pack(out_path, true)
-			emit_signal("status_message", "Asset ready", pname)
+			_downloaded_count += 1
+			emit_signal("pack_ready", pname)
+			emit_signal("status_message", "Asset updated (%d/%d)" % [_downloaded_count, _total_to_download], pname)
 	_download_next()
 
 func _queue_missing_or_updated() -> void:
 	_queue.clear()
+	_downloaded_count = 0
 	var remote_packs: Dictionary = _remote_manifest.get("packs", {})
 	var local_packs: Dictionary = _local_manifest.get("packs", {})
 	for pname in remote_packs:
@@ -112,6 +118,9 @@ func _queue_missing_or_updated() -> void:
 			var item := r.duplicate()
 			item["name"] = pname
 			_queue.append(item)
+	_total_to_download = _queue.size()
+	if _total_to_download > 0:
+		emit_signal("status_message", "New assets found!", "Downloading %d pack(s)..." % _total_to_download)
 
 func _download_next() -> void:
 	if _queue.is_empty():
