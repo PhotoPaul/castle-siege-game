@@ -422,7 +422,7 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 	_model_root = Node3D.new()
 	if cls == "medic":
 		_model_root.scale = Vector3.ONE * 105.0
-		_model_root.position.y = 0.58
+		_model_root.position.y = 0.05
 	else:
 		_model_root.scale = Vector3.ONE * (0.73 if cls == "knight" else (0.59 if cls == "soldier" else 0.62))
 		_model_root.position.y = 0.18 if cls == "soldier" else 0.05 # flush on top of faction ring
