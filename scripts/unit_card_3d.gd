@@ -313,12 +313,18 @@ func _fix_model_materials(node: Node) -> void:
 				var m := mat.duplicate() as StandardMaterial3D
 				var c: Color = m.albedo_color
 				if m.metallic >= 0.25 or "armor" in m.resource_name.to_lower() or "paladin" in m.resource_name.to_lower() or "metal" in m.resource_name.to_lower() or "helmet" in m.resource_name.to_lower():
-					m.metallic = 0.85
-					m.roughness = 0.28
-					m.albedo_color = Color(0.92, 0.94, 0.98, c.a)
+					m.metallic = 0.65
+					m.roughness = 0.34
+					m.albedo_color = Color(1.0, 1.0, 1.0, c.a)
+					m.emission_enabled = true
+					m.emission = Color(0.42, 0.45, 0.50)
+					m.emission_energy_multiplier = 0.42
 				else:
 					m.roughness = clamp(m.roughness, 0.35, 0.72)
 					m.albedo_color = Color(clamp(c.r * 1.25, 0.0, 1.0), clamp(c.g * 1.25, 0.0, 1.0), clamp(c.b * 1.25, 0.0, 1.0), c.a)
+					m.emission_enabled = true
+					m.emission = Color(0.22, 0.23, 0.25)
+					m.emission_energy_multiplier = 0.22
 				node.set_surface_override_material(si, m)
 	for child in node.get_children():
 		_fix_model_materials(child)
