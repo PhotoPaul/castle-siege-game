@@ -4,8 +4,8 @@ extends Node3D
 signal tile_clicked(x: int, y: int)
 
 @export var tile_size: float = 1.2
-@export var min_zoom: float = 7.0
-@export var max_zoom: float = 28.0
+@export var min_zoom: float = 3.5
+@export var max_zoom: float = 45.0
 @export var pan_speed: float = 10.0
 @export var yaw_speed: float = 1.8
 
