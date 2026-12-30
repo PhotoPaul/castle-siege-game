@@ -339,7 +339,7 @@ static func can_enter(unit: Dictionary, x: int, y: int, units: Array, destroyed_
 	if ch == "~":
 		return false
 	if ch == "G":
-		return gate_hp <= 0 or unit.faction == "enemy"
+		return gate_hp <= 0 or unit.faction == "enemy" or on_battlements(unit.x, unit.y, destroyed_walls)
 	if ch == "K":
 		if unit.faction == "enemy":
 			return unit.cls != "ram" and unit.cls != "catapult" and unit.cls != "tower"
@@ -385,7 +385,7 @@ static func reachable_tiles(unit: Dictionary, units: Array, destroyed_walls: Dic
 			var nk := tile_key(nx, ny)
 			if not best_cost.has(nk) or new_cost < best_cost[nk]:
 				best_cost[nk] = new_cost
-				if unit_at(units, nx, ny) == null:
+				if unit_at(units, nx, ny) == null and not (ch == "G" and gate_hp > 0):
 					result[nk] = Vector2i(nx, ny)
 				queue.append({"x": nx, "y": ny, "cost": new_cost})
 	return result
@@ -419,7 +419,7 @@ static func reachable_costs(unit: Dictionary, units: Array, destroyed_walls: Dic
 			var nk := tile_key(nx, ny)
 			if not best_cost.has(nk) or new_cost < best_cost[nk]:
 				best_cost[nk] = new_cost
-				if unit_at(units, nx, ny) == null:
+				if unit_at(units, nx, ny) == null and not (ch == "G" and gate_hp > 0):
 					costs[nk] = new_cost
 				queue.append({"x": nx, "y": ny, "cost": new_cost})
 	return costs
