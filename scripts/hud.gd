@@ -631,15 +631,15 @@ func _refresh() -> void:
 		st.wins, st.losses, ("T%d" % st.fastest_win) if st.fastest_win > 0 else "-"
 	]
 	if _gs.phase == "menu":
-		_top_label.text = "Castle Siege — Ready"
+		_top_label.text = "Castle Siege %s — Ready" % AppUpdater.APP_VERSION
 		_unit_panel.visible = false
 		_menu_overlay.visible = true
 		return
 
 	_unit_panel.visible = true
 	var tod := "Night" if _gs.is_night else "Day"
-	_top_label.text = "T%d | %s | %s | Wind %s | %s | Gate %d/%d | Keep %d/%d" % [
-		_gs.turn, tod, _gs.weather.capitalize(), _gs.wind, _gs.role.capitalize(), _gs.gate_hp, _gs.max_gate_hp, _gs.keep_hp, _gs.max_keep_hp
+	_top_label.text = "T%d | %s | %s | Wind %s | %s | Gate %d/%d | Keep %d/%d | %s" % [
+		_gs.turn, tod, _gs.weather.capitalize(), _gs.wind, _gs.role.capitalize(), _gs.gate_hp, _gs.max_gate_hp, _gs.keep_hp, _gs.max_keep_hp, AppUpdater.APP_VERSION
 	]
 	_btn_end.disabled = _gs.phase != "player"
 
