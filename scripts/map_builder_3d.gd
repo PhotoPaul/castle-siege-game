@@ -64,6 +64,8 @@ func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos:
 	var end_w := tile_world_pos(to_pos.x, to_pos.y)
 	var dist := GameLogic.manhattan(from_pos, to_pos)
 	if (attacker_cls == "archer" or attacker_cls == "catapult") and dist > 1:
+		if attacker_cls == "archer" and _unit_nodes.has(attacker_id):
+			_unit_nodes[attacker_id].play_ranged_shot(end_w)
 		var p_start := start_w + Vector3(0, 0.75, 0)
 		var p_end := end_w + Vector3(0, 0.65, 0)
 		var arc_h: float = 1.1 + dist * 0.35

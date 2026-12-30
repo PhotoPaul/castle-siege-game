@@ -44,9 +44,9 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	sprite.position = Vector3(0, 0.58, 0)
 	add_child(sprite)
 
-	# Experimental 3D animated Paladin model for knights
-	if unit.cls == "knight":
-		_setup_paladin_model(unit.faction)
+	# Experimental 3D animated models for knights (Paladin) and archers (Erika)
+	if unit.cls == "knight" or unit.cls == "archer":
+		_setup_3d_model(unit.cls, unit.faction)
 
 	# Full-height click/tap hitbox so clicking anywhere on the vertical card selects/attacks it
 	hitbox = Area3D.new()
@@ -265,8 +265,9 @@ func _process(delta: float) -> void:
 		var sm: StandardMaterial3D = sel_ring.material_override
 		sm.emission_energy_multiplier = 1.2 + 0.7 * (0.5 + 0.5 * sin(_pulse_time))
 
-func _setup_paladin_model(faction: String) -> void:
-	var model_path := "res://assets/models/paladin/paladin.fbx"
+func _setup_3d_model(cls: String, faction: String) -> void:
+	var dir := "paladin" if cls == "knight" else "archer"
+	var model_path := "res://assets/models/%s/%s.fbx" % [dir, dir]
 	if not ResourceLoader.exists(model_path):
 		return
 	var packed := load(model_path) as PackedScene
@@ -289,12 +290,17 @@ func _setup_paladin_model(faction: String) -> void:
 		inst.add_child(_anim_player)
 
 	var lib := AnimationLibrary.new()
-	_add_fbx_anim(lib, "idle", "res://assets/models/paladin/idle.fbx", true)
-	_add_fbx_anim(lib, "walk", "res://assets/models/paladin/walk.fbx", true)
-	_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
-	if _anim_player.has_animation_library("paladin"):
-		_anim_player.remove_animation_library("paladin")
-	_anim_player.add_animation_library("paladin", lib)
+	_add_fbx_anim(lib, "idle", "res://assets/models/%s/idle.fbx" % dir, true)
+	_add_fbx_anim(lib, "walk", "res://assets/models/%s/walk.fbx" % dir, true)
+	if cls == "knight":
+		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
+	else:
+		_add_fbx_anim(lib, "draw", "res://assets/models/archer/draw.fbx", false)
+		_add_fbx_anim(lib, "recoil", "res://assets/models/archer/recoil.fbx", false)
+		_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false)
+	if _anim_player.has_animation_library("unit3d"):
+		_anim_player.remove_animation_library("unit3d")
+	_anim_player.add_animation_library("unit3d", lib)
 	_play_anim("idle")
 
 func _find_anim_player(node: Node) -> AnimationPlayer:
@@ -326,10 +332,25 @@ func _add_fbx_anim(lib: AnimationLibrary, anim_name: String, fbx_path: String, s
 func _play_anim(anim_name: String) -> void:
 	if _anim_player == null:
 		return
-	var full := "paladin/" + anim_name
+	var full := "unit3d/" + anim_name
 	if _anim_player.has_animation(full):
 		_anim_player.speed_scale = 1.45 if anim_name == "walk" else 1.0
 		_anim_player.play(full, 0.15)
+
+func play_ranged_shot(target_world_pos: Vector3) -> void:
+	if not _is_3d or _model_root == null:
+		return
+	var dir := target_world_pos - position
+	if dir.length() > 0.01:
+		_model_root.rotation.y = atan2(dir.x, dir.z)
+	_play_anim("draw")
+	if _move_tween != null and _move_tween.is_valid():
+		_move_tween.kill()
+	_move_tween = create_tween()
+	_move_tween.tween_interval(0.45)
+	_move_tween.tween_callback(func(): _play_anim("recoil"))
+	_move_tween.tween_interval(0.55)
+	_move_tween.tween_callback(func(): _play_anim("idle"))
 
 func play_melee_bounce(target_world_pos: Vector3) -> void:
 	var home := position
@@ -337,7 +358,8 @@ func play_melee_bounce(target_world_pos: Vector3) -> void:
 		var dir := target_world_pos - home
 		if dir.length() > 0.01:
 			_model_root.rotation.y = atan2(dir.x, dir.z)
-		_play_anim("slash")
+		var anim_name := "slash" if _anim_player.has_animation("unit3d/slash") else "melee"
+		_play_anim(anim_name)
 		if _move_tween != null and _move_tween.is_valid():
 			_move_tween.kill()
 		_move_tween = create_tween()
