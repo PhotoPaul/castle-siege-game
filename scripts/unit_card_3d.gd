@@ -311,11 +311,15 @@ func _attach_soldier_sword(inst: Node) -> void:
 	var skel := _find_skeleton(inst)
 	if skel == null:
 		return
-	var hand_idx := skel.find_bone("mixamorig:RightHand")
-	if hand_idx < 0:
+	var bone_name := ""
+	for candidate in ["mixamorig_RightHand", "mixamorig:RightHand", "RightHand"]:
+		if skel.find_bone(candidate) >= 0:
+			bone_name = candidate
+			break
+	if bone_name == "":
 		return
 	var attach := BoneAttachment3D.new()
-	attach.bone_name = "mixamorig:RightHand"
+	attach.bone_name = bone_name
 	skel.add_child(attach)
 	var sword := Node3D.new()
 	sword.rotation_degrees = Vector3(0, 0, -90)
