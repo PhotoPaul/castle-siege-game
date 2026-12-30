@@ -173,7 +173,7 @@ func tile_world_pos(x: int, y: int) -> Vector3:
 	if ch == "#" or ch == "T":
 		h = 0.95
 	elif ch == "^":
-		h = 0.55
+		h = 0.60
 	elif ch == "K":
 		h = 1.65
 	return Vector3((x + 0.5) * tile_size, h, (y + 0.5) * tile_size)
