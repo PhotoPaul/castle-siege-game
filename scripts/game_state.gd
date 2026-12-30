@@ -407,7 +407,7 @@ func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	_recompute_visibility()
 	_refresh_selection_overlays()
 	_check_victory()
-	_auto_select_next()
+	_auto_select_next(1.55)
 	emit_signal("state_changed")
 
 func _has_other_action(u: Dictionary) -> bool:
