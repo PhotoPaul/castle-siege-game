@@ -422,7 +422,7 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 	_model_root = Node3D.new()
 	if cls == "medic":
 		_model_root.scale = Vector3.ONE * 52.0
-		_model_root.position.y = 0.05
+		_model_root.position.y = 0.09
 	else:
 		_model_root.scale = Vector3.ONE * (0.73 if cls == "knight" else (0.59 if cls == "soldier" else 0.62))
 		_model_root.position.y = 0.18 if cls == "soldier" else 0.05 # flush on top of faction ring
@@ -448,7 +448,7 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 		_add_fbx_anim(lib, "recoil", "res://assets/models/archer/recoil.fbx", false, pos_scale)
 		_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false, pos_scale)
 	elif cls == "medic":
-		_add_fbx_anim(lib, "heal", "res://assets/models/medic/heal.fbx", false, 1.0)
+		_add_fbx_anim(lib, "heal", "res://assets/models/medic/heal.fbx", false, pos_scale)
 		_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false, pos_scale)
 	else:
 		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false, pos_scale)
