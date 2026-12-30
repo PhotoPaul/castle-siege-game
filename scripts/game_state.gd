@@ -635,7 +635,7 @@ func _run_ai_turn() -> void:
 			if vis_any:
 				var dist := GameLogic.manhattan(Vector2i(u.x, u.y), Vector2i(target.x, target.y))
 				var is_ranged: bool = (u.cls == "archer" or u.cls == "catapult") and dist > 1
-				var impact_delay: float = 1.83 if (u.cls == "archer" and dist > 1) else (0.72 if is_ranged else 0.28)
+				var impact_delay: float = 1.83 if (u.cls == "archer" and dist > 1) else (0.80 if is_ranged else 0.28)
 				emit_signal("attack_played", u.id, u.cls, Vector2i(u.x, u.y), Vector2i(target.x, target.y), str(u.get("shot_mode", "")))
 				await get_tree().create_timer(impact_delay).timeout
 				var res := GameLogic.resolve_attack(u, target, destroyed_walls, weather, is_night, rng)
@@ -675,7 +675,7 @@ func _trigger_overwatch(moving_enemy: Dictionary) -> bool:
 				ow.overwatch = false
 				fired = true
 				emit_signal("attack_played", ow.id, ow.cls, Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y), "")
-				await get_tree().create_timer(1.83 if ow.cls == "archer" else 0.72).timeout
+				await get_tree().create_timer(1.83 if ow.cls == "archer" else 0.80).timeout
 				var res := GameLogic.resolve_attack(ow, moving_enemy, destroyed_walls, weather, is_night, rng)
 				emit_signal("floating_text", moving_enemy.x, moving_enemy.y, "OW: %s" % res.text, res.kind)
 				add_log("OVERWATCH! %s shoots %s: %s" % [ow.name, moving_enemy.name, res.text])

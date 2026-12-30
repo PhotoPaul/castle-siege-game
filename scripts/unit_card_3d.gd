@@ -283,6 +283,7 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 	add_child(_model_root)
 	var inst := packed.instantiate()
 	_model_root.add_child(inst)
+	_fix_model_materials(inst)
 
 	_anim_player = _find_anim_player(inst)
 	if _anim_player == null:
@@ -302,6 +303,21 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 		_anim_player.remove_animation_library("unit3d")
 	_anim_player.add_animation_library("unit3d", lib)
 	_play_anim("idle")
+
+func _fix_model_materials(node: Node) -> void:
+	# Prevent Mixamo/FBX metallic armor from rendering near-black in GL Compatibility
+	if node is MeshInstance3D and node.mesh != null:
+		for si in range(node.mesh.get_surface_count()):
+			var mat: Material = node.get_active_material(si)
+			if mat is StandardMaterial3D:
+				var m := mat.duplicate() as StandardMaterial3D
+				m.metallic = min(m.metallic, 0.20)
+				m.roughness = max(m.roughness, 0.58)
+				var c: Color = m.albedo_color
+				m.albedo_color = Color(clamp(c.r * 1.35, 0.0, 1.0), clamp(c.g * 1.35, 0.0, 1.0), clamp(c.b * 1.35, 0.0, 1.0), c.a)
+				node.set_surface_override_material(si, m)
+	for child in node.get_children():
+		_fix_model_materials(child)
 
 func _find_anim_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -359,11 +375,12 @@ func play_melee_bounce(target_world_pos: Vector3) -> void:
 		if dir.length() > 0.01:
 			_model_root.rotation.y = atan2(dir.x, dir.z)
 		var anim_name := "slash" if _anim_player.has_animation("unit3d/slash") else "melee"
+		var anim_dur: float = 1.50 if anim_name == "slash" else 2.40
 		_play_anim(anim_name)
 		if _move_tween != null and _move_tween.is_valid():
 			_move_tween.kill()
 		_move_tween = create_tween()
-		_move_tween.tween_interval(1.05)
+		_move_tween.tween_interval(anim_dur)
 		_move_tween.tween_callback(func(): _play_anim("idle"))
 		return
 	var lunge_pos := home.lerp(target_world_pos, 0.58)
