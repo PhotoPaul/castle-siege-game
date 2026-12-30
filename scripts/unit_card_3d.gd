@@ -15,7 +15,7 @@ var _move_tween: Tween
 var _model_root: Node3D
 var _anim_player: AnimationPlayer
 var _ram_log: Node3D
-var _ram_wheels: Array[MeshInstance3D] = []
+var _ram_wheels: Array[Node3D] = []
 var _is_ram := false
 var _is_3d := false
 var _is_selected := false
@@ -298,22 +298,42 @@ func _setup_ram_model(faction: String) -> void:
 	metal.metallic = 0.82
 	metal.roughness = 0.28
 
-	# 4 turning wooden wheels
+	# 4 turning wooden wheels with visible spokes & metal hub caps
 	var wh_mesh := CylinderMesh.new()
 	wh_mesh.top_radius = 0.16
 	wh_mesh.bottom_radius = 0.16
 	wh_mesh.height = 0.07
 	wh_mesh.radial_segments = 10
+	var spoke_mesh := BoxMesh.new()
+	spoke_mesh.size = Vector3(0.085, 0.28, 0.032)
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.045
+	hub_mesh.bottom_radius = 0.045
+	hub_mesh.height = 0.095
+	hub_mesh.radial_segments = 8
 	_ram_wheels.clear()
 	for wx in [-0.36, 0.36]:
 		for wz in [-0.32, 0.32]:
-			var wh := MeshInstance3D.new()
-			wh.mesh = wh_mesh
-			wh.position = Vector3(wx, 0.16, wz)
-			wh.rotation_degrees = Vector3(0, 0, 90)
-			wh.material_override = dark_wood
-			_model_root.add_child(wh)
-			_ram_wheels.append(wh)
+			var wh_pivot := Node3D.new()
+			wh_pivot.position = Vector3(wx, 0.16, wz)
+			var rim := MeshInstance3D.new()
+			rim.mesh = wh_mesh
+			rim.rotation_degrees = Vector3(0, 0, 90)
+			rim.material_override = dark_wood
+			wh_pivot.add_child(rim)
+			for rot_x in [0.0, 90.0]:
+				var spoke := MeshInstance3D.new()
+				spoke.mesh = spoke_mesh
+				spoke.rotation_degrees = Vector3(rot_x, 0, 0)
+				spoke.material_override = wood
+				wh_pivot.add_child(spoke)
+			var hub := MeshInstance3D.new()
+			hub.mesh = hub_mesh
+			hub.rotation_degrees = Vector3(0, 0, 90)
+			hub.material_override = metal
+			wh_pivot.add_child(hub)
+			_model_root.add_child(wh_pivot)
+			_ram_wheels.append(wh_pivot)
 
 	# Chassis beams
 	var base := MeshInstance3D.new()

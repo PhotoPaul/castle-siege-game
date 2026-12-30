@@ -577,10 +577,16 @@ func ram_gate_selected() -> void:
 	var sel = get_selected_unit()
 	if sel == null or sel.acted or sel.cls != "ram" or gate_hp <= 0:
 		return
+	var gpos := GameLogic.GATE_TILES[0]
+	for gt in GameLogic.GATE_TILES:
+		if GameLogic.manhattan(Vector2i(sel.x, sel.y), gt) < GameLogic.manhattan(Vector2i(sel.x, sel.y), gpos):
+			gpos = gt
+	sel.acted = true
+	emit_signal("attack_played", sel.id, sel.cls, Vector2i(sel.x, sel.y), gpos, "")
+	await get_tree().create_timer(0.36).timeout
 	var dmg: int = 12 + rng.randi_range(0, 4)
 	gate_hp = max(0, gate_hp - dmg)
-	sel.acted = true
-	emit_signal("floating_text", GameLogic.GATE_TILES[0].x, GameLogic.GATE_TILES[0].y, "GATE -%d" % dmg, "crit")
+	emit_signal("floating_text", gpos.x, gpos.y, "GATE -%d" % dmg, "crit")
 	add_log("%s batters the gate for %d (%d/%d left)!" % [sel.name, dmg, gate_hp, max_gate_hp])
 	if gate_hp <= 0:
 		emit_signal("event_message", "Gate Breached!", "The castle gate has been smashed open!")
