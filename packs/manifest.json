@@ -13,8 +13,8 @@
                                   },
                   "archer.pck":  {
                                      "url":  "https://raw.githubusercontent.com/PhotoPaul/castle-siege-game/gh-pages/packs/archer.pck",
-                                     "sha256":  "ebc8471dd15fc80c392cc0a13cb841e52c4bb2832144307a1e285fd4602b6b1a",
-                                     "size":  762168
+                                     "sha256":  "91a242a022c967daa6198939058b06925e94280fc77437dc7e465ad5f52608a9",
+                                     "size":  63680536
                                  },
                   "medic.pck":  {
                                     "url":  "https://raw.githubusercontent.com/PhotoPaul/castle-siege-game/gh-pages/packs/medic.pck",
