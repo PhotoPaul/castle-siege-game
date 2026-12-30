@@ -420,8 +420,8 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 	_is_3d = true
 	sprite.visible = false
 	_model_root = Node3D.new()
-	_model_root.scale = Vector3.ONE * 0.62
-	_model_root.position.y = 0.20 if cls == "soldier" else 0.05 # flush on top of faction ring
+	_model_root.scale = Vector3.ONE * (0.52 if cls == "soldier" else 0.62)
+	_model_root.position.y = 0.06 if cls == "soldier" else 0.05 # flush on top of faction ring
 	# Mixamo faces +Z: defenders face South (0.0), attackers face North (PI)
 	_model_root.rotation.y = PI if faction == "player" else 0.0
 	add_child(_model_root)
