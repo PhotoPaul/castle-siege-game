@@ -33,6 +33,7 @@ func _ready() -> void:
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.ambient_light_color = Color(0.58, 0.68, 0.80)
 	_env.ambient_light_energy = 0.42
+	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.tonemap_exposure = 0.92
 	_env.fog_enabled = true

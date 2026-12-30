@@ -305,16 +305,20 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 	_play_anim("idle")
 
 func _fix_model_materials(node: Node) -> void:
-	# Prevent Mixamo/FBX metallic armor from rendering near-black in GL Compatibility
+	# Enable true gleaming metallic sky reflections on all 3D models (uses REFLECTION_SOURCE_SKY)
 	if node is MeshInstance3D and node.mesh != null:
 		for si in range(node.mesh.get_surface_count()):
 			var mat: Material = node.get_active_material(si)
 			if mat is StandardMaterial3D:
 				var m := mat.duplicate() as StandardMaterial3D
-				m.metallic = min(m.metallic, 0.20)
-				m.roughness = max(m.roughness, 0.58)
 				var c: Color = m.albedo_color
-				m.albedo_color = Color(clamp(c.r * 1.35, 0.0, 1.0), clamp(c.g * 1.35, 0.0, 1.0), clamp(c.b * 1.35, 0.0, 1.0), c.a)
+				if m.metallic >= 0.25 or "armor" in m.resource_name.to_lower() or "paladin" in m.resource_name.to_lower() or "metal" in m.resource_name.to_lower() or "helmet" in m.resource_name.to_lower():
+					m.metallic = 0.85
+					m.roughness = 0.28
+					m.albedo_color = Color(0.92, 0.94, 0.98, c.a)
+				else:
+					m.roughness = clamp(m.roughness, 0.35, 0.72)
+					m.albedo_color = Color(clamp(c.r * 1.25, 0.0, 1.0), clamp(c.g * 1.25, 0.0, 1.0), clamp(c.b * 1.25, 0.0, 1.0), c.a)
 				node.set_surface_override_material(si, m)
 	for child in node.get_children():
 		_fix_model_materials(child)
