@@ -78,8 +78,10 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 		if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 			emit_signal("sync_finished")
 			return
-		var parsed = JSON.parse_string(body.get_string_from_utf8())
+		var txt := body.get_string_from_utf8().trim_prefix("\ufeff")
+		var parsed = JSON.parse_string(txt)
 		if not (parsed is Dictionary):
+			emit_signal("status_message", "Asset check failed", "Invalid manifest")
 			emit_signal("sync_finished")
 			return
 		_remote_manifest = parsed
