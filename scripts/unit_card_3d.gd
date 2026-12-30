@@ -440,17 +440,17 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 
 	var anim_dir := "archer" if cls == "archer" else "paladin"
 	var lib := AnimationLibrary.new()
-	_add_fbx_anim(lib, "idle", "res://assets/models/%s/idle.fbx" % anim_dir, true)
-	_add_fbx_anim(lib, "walk", "res://assets/models/%s/walk.fbx" % anim_dir, true)
-	if cls == "archer":
-		_add_fbx_anim(lib, "draw", "res://assets/models/archer/draw.fbx", false)
-		_add_fbx_anim(lib, "recoil", "res://assets/models/archer/recoil.fbx", false)
-		_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false)
-	elif cls == "medic":
+	if cls == "medic":
 		_add_fbx_anim(lib, "heal", "res://assets/models/medic/heal.fbx", false)
-		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
 	else:
-		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
+		_add_fbx_anim(lib, "idle", "res://assets/models/%s/idle.fbx" % anim_dir, true)
+		_add_fbx_anim(lib, "walk", "res://assets/models/%s/walk.fbx" % anim_dir, true)
+		if cls == "archer":
+			_add_fbx_anim(lib, "draw", "res://assets/models/archer/draw.fbx", false)
+			_add_fbx_anim(lib, "recoil", "res://assets/models/archer/recoil.fbx", false)
+			_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false)
+		else:
+			_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
 	if cls == "soldier":
 		_attach_soldier_sword(inst)
 	if _anim_player.has_animation_library("unit3d"):
