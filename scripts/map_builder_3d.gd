@@ -149,7 +149,10 @@ func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos:
 		tw.tween_callback(proj.queue_free)
 	elif _unit_nodes.has(attacker_id):
 		var card: UnitCard3D = _unit_nodes[attacker_id]
-		card.play_melee_bounce(end_w)
+		if attacker_cls == "medic" and shot_mode == "heal":
+			card.play_heal_anim(end_w)
+		else:
+			card.play_melee_bounce(end_w)
 
 func _spawn_floating_text(x: int, y: int, text: String, kind: String) -> void:
 	var lbl := Label3D.new()

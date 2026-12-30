@@ -47,8 +47,8 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	sprite.position = Vector3(0, 0.58, 0)
 	add_child(sprite)
 
-	# Experimental 3D animated models for knights (Paladin), archers (Erika), soldiers (Pelegrini), and battering ram
-	if unit.cls == "knight" or unit.cls == "archer" or unit.cls == "soldier":
+	# Experimental 3D animated models for knights, archers, soldiers, medics, and battering ram
+	if unit.cls == "knight" or unit.cls == "archer" or unit.cls == "soldier" or unit.cls == "medic":
 		_setup_3d_model(unit.cls, unit.faction)
 	elif unit.cls == "ram":
 		_setup_ram_model(unit.faction)
@@ -410,7 +410,7 @@ func _setup_ram_model(faction: String) -> void:
 	_ram_log.add_child(tip)
 
 func _setup_3d_model(cls: String, faction: String) -> void:
-	var dir := "paladin" if cls == "knight" else ("archer" if cls == "archer" else "soldier")
+	var dir := "paladin" if cls == "knight" else ("archer" if cls == "archer" else ("medic" if cls == "medic" else "soldier"))
 	var model_path := "res://assets/models/%s/%s.fbx" % [dir, dir]
 	if not ResourceLoader.exists(model_path):
 		return
@@ -442,6 +442,9 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 		_add_fbx_anim(lib, "draw", "res://assets/models/archer/draw.fbx", false)
 		_add_fbx_anim(lib, "recoil", "res://assets/models/archer/recoil.fbx", false)
 		_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false)
+	elif cls == "medic":
+		_add_fbx_anim(lib, "heal", "res://assets/models/medic/heal.fbx", false)
+		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
 	else:
 		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
 	if cls == "soldier":
@@ -561,6 +564,20 @@ func play_ranged_shot(target_world_pos: Vector3) -> void:
 	_move_tween.tween_callback(func(): _play_anim("recoil"))
 	_move_tween.tween_interval(0.70)
 	_move_tween.tween_callback(func(): _play_anim("idle"))
+
+func play_heal_anim(target_world_pos: Vector3) -> void:
+	if not _is_3d or _model_root == null or _anim_player == null:
+		return
+	var dir := target_world_pos - position
+	if dir.length() > 0.01:
+		_model_root.rotation.y = atan2(dir.x, dir.z)
+	if _anim_player.has_animation("unit3d/heal"):
+		_play_anim("heal")
+		if _move_tween != null and _move_tween.is_valid():
+			_move_tween.kill()
+		_move_tween = create_tween()
+		_move_tween.tween_interval(1.6)
+		_move_tween.tween_callback(func(): _play_anim("idle"))
 
 func play_melee_bounce(target_world_pos: Vector3) -> void:
 	var home := position
