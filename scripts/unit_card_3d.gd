@@ -14,6 +14,9 @@ var _current_tile := Vector2i.ZERO
 var _move_tween: Tween
 var _model_root: Node3D
 var _anim_player: AnimationPlayer
+var _ram_log: Node3D
+var _ram_wheels: Array[MeshInstance3D] = []
+var _is_ram := false
 var _is_3d := false
 var _is_selected := false
 var _pulse_time := 0.0
@@ -44,9 +47,11 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	sprite.position = Vector3(0, 0.58, 0)
 	add_child(sprite)
 
-	# Experimental 3D animated models for knights (Paladin), archers (Erika), and soldiers (Pelegrini)
+	# Experimental 3D animated models for knights (Paladin), archers (Erika), soldiers (Pelegrini), and battering ram
 	if unit.cls == "knight" or unit.cls == "archer" or unit.cls == "soldier":
 		_setup_3d_model(unit.cls, unit.faction)
+	elif unit.cls == "ram":
+		_setup_ram_model(unit.faction)
 
 	# Full-height click/tap hitbox so clicking anywhere on the vertical card selects/attacks it
 	hitbox = Area3D.new()
@@ -201,6 +206,10 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 			_play_anim("walk")
 		_move_tween = create_tween()
 		_move_tween.tween_property(self, "position", tile_world_pos, move_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if _is_ram and _ram_wheels.size() > 0:
+			var spin_amt: float = travel_dist * 4.2
+			for wh in _ram_wheels:
+				_move_tween.parallel().tween_property(wh, "rotation:x", wh.rotation.x + spin_amt, move_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		if _is_3d:
 			var d := delta_tile
 			_move_tween.tween_callback(func():
@@ -264,6 +273,121 @@ func _process(delta: float) -> void:
 		sel_ring.scale = Vector3(s, 1.0, s)
 		var sm: StandardMaterial3D = sel_ring.material_override
 		sm.emission_energy_multiplier = 1.2 + 0.7 * (0.5 + 0.5 * sin(_pulse_time))
+
+func _setup_ram_model(faction: String) -> void:
+	_is_3d = true
+	_is_ram = true
+	sprite.visible = false
+	_model_root = Node3D.new()
+	_model_root.position.y = 0.05 # flush on top of faction ring
+	# Local +Z is forward (ram tip points +Z): attackers face North (PI), defenders South (0.0)
+	_model_root.rotation.y = PI if faction == "player" else 0.0
+	add_child(_model_root)
+
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.46, 0.30, 0.16)
+	wood.roughness = 0.88
+	var dark_wood := StandardMaterial3D.new()
+	dark_wood.albedo_color = Color(0.30, 0.19, 0.10)
+	dark_wood.roughness = 0.90
+	var roof_mat := StandardMaterial3D.new()
+	roof_mat.albedo_color = Color(0.38, 0.25, 0.13)
+	roof_mat.roughness = 0.92
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.76, 0.79, 0.84)
+	metal.metallic = 0.82
+	metal.roughness = 0.28
+
+	# 4 turning wooden wheels
+	var wh_mesh := CylinderMesh.new()
+	wh_mesh.top_radius = 0.16
+	wh_mesh.bottom_radius = 0.16
+	wh_mesh.height = 0.07
+	wh_mesh.radial_segments = 10
+	_ram_wheels.clear()
+	for wx in [-0.36, 0.36]:
+		for wz in [-0.32, 0.32]:
+			var wh := MeshInstance3D.new()
+			wh.mesh = wh_mesh
+			wh.position = Vector3(wx, 0.16, wz)
+			wh.rotation_degrees = Vector3(0, 0, 90)
+			wh.material_override = dark_wood
+			_model_root.add_child(wh)
+			_ram_wheels.append(wh)
+
+	# Chassis beams
+	var base := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.68, 0.08, 0.92)
+	base.mesh = bm
+	base.position = Vector3(0, 0.19, 0)
+	base.material_override = wood
+	_model_root.add_child(base)
+
+	# 4 corner posts
+	for px in [-0.28, 0.28]:
+		for pz in [-0.36, 0.36]:
+			var post := MeshInstance3D.new()
+			var pm := BoxMesh.new()
+			pm.size = Vector3(0.07, 0.56, 0.07)
+			post.mesh = pm
+			post.position = Vector3(px, 0.50, pz)
+			post.material_override = dark_wood
+			_model_root.add_child(post)
+
+	# Pitched protective roof
+	for side in [-1.0, 1.0]:
+		var plank := MeshInstance3D.new()
+		var rm := BoxMesh.new()
+		rm.size = Vector3(0.42, 0.05, 1.02)
+		plank.mesh = rm
+		plank.position = Vector3(side * 0.17, 0.84, 0)
+		plank.rotation_degrees = Vector3(0, 0, -side * 28.0)
+		plank.material_override = roof_mat
+		_model_root.add_child(plank)
+
+	# Hanging battering log with metal bands and pointed metal ram tip
+	_ram_log = Node3D.new()
+	_ram_log.position = Vector3(0, 0.44, 0)
+	_model_root.add_child(_ram_log)
+
+	var log_m := MeshInstance3D.new()
+	var lm := CylinderMesh.new()
+	lm.top_radius = 0.095
+	lm.bottom_radius = 0.105
+	lm.height = 1.08
+	lm.radial_segments = 8
+	log_m.mesh = lm
+	log_m.rotation_degrees = Vector3(90, 0, 0)
+	log_m.material_override = wood
+	_ram_log.add_child(log_m)
+
+	# Metal reinforcement bands
+	for bz in [-0.28, 0.0, 0.28, 0.46]:
+		var band := MeshInstance3D.new()
+		var bdm := CylinderMesh.new()
+		bdm.top_radius = 0.112
+		bdm.bottom_radius = 0.112
+		bdm.height = 0.06
+		bdm.radial_segments = 8
+		band.mesh = bdm
+		band.position = Vector3(0, 0, bz)
+		band.rotation_degrees = Vector3(90, 0, 0)
+		band.material_override = metal
+		_ram_log.add_child(band)
+
+	# Pointed metallic ram tip facing forward (+Z)
+	var tip := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.0
+	tm.bottom_radius = 0.118
+	tm.height = 0.30
+	tm.radial_segments = 8
+	tip.mesh = tm
+	tip.position = Vector3(0, 0, 0.68)
+	tip.rotation_degrees = Vector3(90, 0, 0)
+	tip.material_override = metal
+	_ram_log.add_child(tip)
 
 func _setup_3d_model(cls: String, faction: String) -> void:
 	var dir := "paladin" if cls == "knight" else ("archer" if cls == "archer" else "soldier")
@@ -420,6 +544,18 @@ func play_ranged_shot(target_world_pos: Vector3) -> void:
 
 func play_melee_bounce(target_world_pos: Vector3) -> void:
 	var home := position
+	if _is_ram and _ram_log != null and _model_root != null:
+		var dir := target_world_pos - home
+		if dir.length() > 0.01:
+			_model_root.rotation.y = atan2(dir.x, dir.z)
+		if _move_tween != null and _move_tween.is_valid():
+			_move_tween.kill()
+		_move_tween = create_tween()
+		# Pull log back, slam forward into gate/target, rebound to rest
+		_move_tween.tween_property(_ram_log, "position:z", -0.26, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_move_tween.tween_property(_ram_log, "position:z", 0.34, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_move_tween.tween_property(_ram_log, "position:z", 0.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		return
 	if _is_3d and _model_root != null:
 		var dir := target_world_pos - home
 		if dir.length() > 0.01:
