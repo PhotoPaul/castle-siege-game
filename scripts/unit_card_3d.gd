@@ -311,49 +311,23 @@ func _attach_soldier_sword(inst: Node) -> void:
 	var skel := _find_skeleton(inst)
 	if skel == null:
 		return
-	var bone_name := ""
-	for candidate in ["mixamorig_RightHand", "mixamorig:RightHand", "RightHand"]:
-		if skel.find_bone(candidate) >= 0:
-			bone_name = candidate
-			break
-	if bone_name == "":
+	var pal_path := "res://assets/models/paladin/paladin.fbx"
+	if not ResourceLoader.exists(pal_path):
 		return
-	var attach := BoneAttachment3D.new()
-	attach.bone_name = bone_name
-	skel.add_child(attach)
-	var sword := Node3D.new()
-	sword.rotation_degrees = Vector3(0, 0, -90)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.84, 0.87, 0.92)
-	steel.metallic = 0.78
-	steel.roughness = 0.28
-	var grip_mat := StandardMaterial3D.new()
-	grip_mat.albedo_color = Color(0.32, 0.22, 0.12)
-	grip_mat.roughness = 0.85
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.06, 0.95, 0.025)
-	blade.mesh = bm
-	blade.position = Vector3(0, 0.56, 0)
-	blade.material_override = steel
-	sword.add_child(blade)
-	var guard := MeshInstance3D.new()
-	var gm := BoxMesh.new()
-	gm.size = Vector3(0.24, 0.045, 0.05)
-	guard.mesh = gm
-	guard.position = Vector3(0, 0.09, 0)
-	guard.material_override = steel
-	sword.add_child(guard)
-	var hilt := MeshInstance3D.new()
-	var hm := CylinderMesh.new()
-	hm.top_radius = 0.025
-	hm.bottom_radius = 0.025
-	hm.height = 0.20
-	hilt.mesh = hm
-	hilt.position = Vector3(0, -0.02, 0)
-	hilt.material_override = grip_mat
-	sword.add_child(hilt)
-	attach.add_child(sword)
+	var pal_packed := load(pal_path) as PackedScene
+	if pal_packed == null:
+		return
+	var pal_tmp := pal_packed.instantiate()
+	var sword_node := pal_tmp.find_child("Paladin_J_Nordstrom_Sword", true, false) as MeshInstance3D
+	if sword_node != null and sword_node.mesh != null:
+		var clone := MeshInstance3D.new()
+		clone.name = "SoldierSword"
+		clone.mesh = sword_node.mesh
+		clone.skin = sword_node.skin
+		clone.transform = sword_node.transform
+		skel.add_child(clone)
+		_fix_model_materials(clone)
+	pal_tmp.free()
 
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
