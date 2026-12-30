@@ -66,8 +66,8 @@ func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos:
 	if (attacker_cls == "archer" or attacker_cls == "catapult") and dist > 1:
 		if attacker_cls == "archer" and _unit_nodes.has(attacker_id):
 			_unit_nodes[attacker_id].play_ranged_shot(end_w)
-			# Wait for the draw animation to finish before releasing the arrow (synced with recoil)
-			await get_tree().create_timer(0.45).timeout
+			# Wait for the exact draw.fbx duration (1.03s) before releasing the arrow with recoil.fbx
+			await get_tree().create_timer(1.03).timeout
 		var p_start := start_w + Vector3(0, 0.75, 0)
 		var p_end := end_w + Vector3(0, 0.65, 0)
 		var arc_h: float = 1.1 + dist * 0.35

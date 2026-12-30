@@ -347,9 +347,9 @@ func play_ranged_shot(target_world_pos: Vector3) -> void:
 	if _move_tween != null and _move_tween.is_valid():
 		_move_tween.kill()
 	_move_tween = create_tween()
-	_move_tween.tween_interval(0.45)
+	_move_tween.tween_interval(1.03)
 	_move_tween.tween_callback(func(): _play_anim("recoil"))
-	_move_tween.tween_interval(0.55)
+	_move_tween.tween_interval(0.70)
 	_move_tween.tween_callback(func(): _play_anim("idle"))
 
 func play_melee_bounce(target_world_pos: Vector3) -> void:
