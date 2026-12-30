@@ -10,7 +10,7 @@ signal status_message(title: String, body: String)
 signal pack_ready(pack_name: String)
 signal sync_finished()
 
-const MANIFEST_URL := "https://photopaul.github.io/castle-siege-game/packs/manifest.json"
+const MANIFEST_URL := "https://raw.githubusercontent.com/PhotoPaul/castle-siege-game/gh-pages/packs/manifest.json"
 const CACHE_DIR := "user://asset_cache"
 const LOCAL_MANIFEST := "user://asset_cache/manifest.json"
 
