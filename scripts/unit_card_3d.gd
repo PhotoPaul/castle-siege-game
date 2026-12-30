@@ -318,7 +318,7 @@ func _attach_soldier_sword(inst: Node) -> void:
 	if pal_packed == null:
 		return
 	var pal_tmp := pal_packed.instantiate()
-	var sword_node := pal_tmp.find_child("Paladin_J_Nordstrom_Sword", true, false) as MeshInstance3D
+	var sword_node := pal_tmp.find_child("Paladin_J_Nordstrom", true, false) as MeshInstance3D
 	if sword_node != null and sword_node.mesh != null:
 		var clone := MeshInstance3D.new()
 		clone.name = "SoldierSword"
