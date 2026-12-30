@@ -38,7 +38,7 @@ func _add_dir_recursive(packer: PCKPacker, path: String) -> int:
 				added += 1
 				var txt := FileAccess.get_file_as_string(full)
 				for line in txt.split("\n"):
-					if line.begins_with("path=\"res://.godot/imported/"):
+					if "=\"res://.godot/imported/" in line:
 						var imp_path := line.get_slice("\"", 1)
 						if FileAccess.file_exists(imp_path):
 							packer.add_file(imp_path, imp_path)
