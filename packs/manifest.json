@@ -2,22 +2,22 @@
     "version":  1,
     "packs":  {
                   "soldier.pck":  {
-                                      "url":  "https://photopaul.github.io/castle-siege-game/packs/soldier.pck",
+                                      "url":  "https://raw.githubusercontent.com/PhotoPaul/castle-siege-game/gh-pages/packs/soldier.pck",
                                       "sha256":  "8c505c0cfe7f1ae521d0716541a3b356f3814c8be909fe5624fce9f579d9c64b",
                                       "size":  9721724
                                   },
                   "paladin.pck":  {
-                                      "url":  "https://photopaul.github.io/castle-siege-game/packs/paladin.pck",
+                                      "url":  "https://raw.githubusercontent.com/PhotoPaul/castle-siege-game/gh-pages/packs/paladin.pck",
                                       "sha256":  "af82c04cf346795ce8716d4db94f40ce2a48bf2e0e94c0bad9eb3405cf1631f4",
                                       "size":  10120972
                                   },
                   "archer.pck":  {
-                                     "url":  "https://photopaul.github.io/castle-siege-game/packs/archer.pck",
+                                     "url":  "https://raw.githubusercontent.com/PhotoPaul/castle-siege-game/gh-pages/packs/archer.pck",
                                      "sha256":  "ebc8471dd15fc80c392cc0a13cb841e52c4bb2832144307a1e285fd4602b6b1a",
                                      "size":  762168
                                  },
                   "medic.pck":  {
-                                    "url":  "https://photopaul.github.io/castle-siege-game/packs/medic.pck",
+                                    "url":  "https://raw.githubusercontent.com/PhotoPaul/castle-siege-game/gh-pages/packs/medic.pck",
                                     "sha256":  "78231d49cde9d78107764c2d55293212f61eff77e15c1877ad0e32c68f909c9f",
                                     "size":  21861960
                                 }
