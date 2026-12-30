@@ -366,7 +366,7 @@ func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	var dist := GameLogic.manhattan(Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y))
 	var delay := 0.24
 	if attacker.cls == "archer" and dist > 1:
-		delay = 0.80
+		delay = 1.83 if attacker.cls == "archer" else 0.80
 	elif attacker.cls == "catapult" and dist > 1:
 		delay = 1.15
 	attacker.acted = true
