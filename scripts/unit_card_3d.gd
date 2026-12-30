@@ -319,13 +319,25 @@ func _attach_soldier_sword(inst: Node) -> void:
 		return
 	var pal_tmp := pal_packed.instantiate()
 	var sword_node := pal_tmp.find_child("Paladin_J_Nordstrom", true, false) as MeshInstance3D
-	if sword_node != null and sword_node.mesh != null:
+	var pal_skel := _find_skeleton(pal_tmp)
+	var bone_name := "mixamorig_RightHand"
+	if skel.find_bone(bone_name) < 0:
+		bone_name = "mixamorig:RightHand"
+	if sword_node != null and sword_node.mesh != null and pal_skel != null and skel.find_bone(bone_name) >= 0:
+		var pal_bone_idx := pal_skel.find_bone(bone_name)
+		if pal_bone_idx < 0:
+			pal_bone_idx = pal_skel.find_bone("mixamorig:RightHand")
+		var attach := BoneAttachment3D.new()
+		attach.bone_name = bone_name
+		skel.add_child(attach)
 		var clone := MeshInstance3D.new()
 		clone.name = "SoldierSword"
 		clone.mesh = sword_node.mesh
-		clone.skin = sword_node.skin
-		clone.transform = sword_node.transform
-		skel.add_child(clone)
+		# No skin: attach rigidly to Soldier's RightHand bone using Paladin's exact hand-local transform
+		if pal_bone_idx >= 0:
+			var pal_hand_rest: Transform3D = pal_skel.get_bone_global_rest(pal_bone_idx)
+			clone.transform = pal_hand_rest.affine_inverse() * sword_node.transform
+		attach.add_child(clone)
 		_fix_model_materials(clone)
 	pal_tmp.free()
 
