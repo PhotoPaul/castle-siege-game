@@ -44,8 +44,8 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 	sprite.position = Vector3(0, 0.58, 0)
 	add_child(sprite)
 
-	# Experimental 3D animated models for knights (Paladin) and archers (Erika)
-	if unit.cls == "knight" or unit.cls == "archer":
+	# Experimental 3D animated models for knights (Paladin), archers (Erika), and soldiers (Pelegrini)
+	if unit.cls == "knight" or unit.cls == "archer" or unit.cls == "soldier":
 		_setup_3d_model(unit.cls, unit.faction)
 
 	# Full-height click/tap hitbox so clicking anywhere on the vertical card selects/attacks it
@@ -266,7 +266,7 @@ func _process(delta: float) -> void:
 		sm.emission_energy_multiplier = 1.2 + 0.7 * (0.5 + 0.5 * sin(_pulse_time))
 
 func _setup_3d_model(cls: String, faction: String) -> void:
-	var dir := "paladin" if cls == "knight" else "archer"
+	var dir := "paladin" if cls == "knight" else ("archer" if cls == "archer" else "soldier")
 	var model_path := "res://assets/models/%s/%s.fbx" % [dir, dir]
 	if not ResourceLoader.exists(model_path):
 		return
@@ -290,19 +290,75 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 		_anim_player = AnimationPlayer.new()
 		inst.add_child(_anim_player)
 
+	var anim_dir := "archer" if cls == "archer" else "paladin"
 	var lib := AnimationLibrary.new()
-	_add_fbx_anim(lib, "idle", "res://assets/models/%s/idle.fbx" % dir, true)
-	_add_fbx_anim(lib, "walk", "res://assets/models/%s/walk.fbx" % dir, true)
-	if cls == "knight":
-		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
-	else:
+	_add_fbx_anim(lib, "idle", "res://assets/models/%s/idle.fbx" % anim_dir, true)
+	_add_fbx_anim(lib, "walk", "res://assets/models/%s/walk.fbx" % anim_dir, true)
+	if cls == "archer":
 		_add_fbx_anim(lib, "draw", "res://assets/models/archer/draw.fbx", false)
 		_add_fbx_anim(lib, "recoil", "res://assets/models/archer/recoil.fbx", false)
 		_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false)
+	else:
+		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
+	if cls == "soldier":
+		_attach_soldier_sword(inst)
 	if _anim_player.has_animation_library("unit3d"):
 		_anim_player.remove_animation_library("unit3d")
 	_anim_player.add_animation_library("unit3d", lib)
 	_play_anim("idle")
+
+func _attach_soldier_sword(inst: Node) -> void:
+	var skel := _find_skeleton(inst)
+	if skel == null:
+		return
+	var hand_idx := skel.find_bone("mixamorig:RightHand")
+	if hand_idx < 0:
+		return
+	var attach := BoneAttachment3D.new()
+	attach.bone_name = "mixamorig:RightHand"
+	skel.add_child(attach)
+	var sword := Node3D.new()
+	sword.rotation_degrees = Vector3(0, 0, -90)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.84, 0.87, 0.92)
+	steel.metallic = 0.78
+	steel.roughness = 0.28
+	var grip_mat := StandardMaterial3D.new()
+	grip_mat.albedo_color = Color(0.32, 0.22, 0.12)
+	grip_mat.roughness = 0.85
+	var blade := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.06, 0.95, 0.025)
+	blade.mesh = bm
+	blade.position = Vector3(0, 0.56, 0)
+	blade.material_override = steel
+	sword.add_child(blade)
+	var guard := MeshInstance3D.new()
+	var gm := BoxMesh.new()
+	gm.size = Vector3(0.24, 0.045, 0.05)
+	guard.mesh = gm
+	guard.position = Vector3(0, 0.09, 0)
+	guard.material_override = steel
+	sword.add_child(guard)
+	var hilt := MeshInstance3D.new()
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.025
+	hm.bottom_radius = 0.025
+	hm.height = 0.20
+	hilt.mesh = hm
+	hilt.position = Vector3(0, -0.02, 0)
+	hilt.material_override = grip_mat
+	sword.add_child(hilt)
+	attach.add_child(sword)
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 func _fix_model_materials(node: Node) -> void:
 	# Enable true gleaming metallic sky reflections on all 3D models (uses REFLECTION_SOURCE_SKY)
