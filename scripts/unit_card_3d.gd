@@ -438,7 +438,7 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 		_anim_player = AnimationPlayer.new()
 		inst.add_child(_anim_player)
 
-	var anim_dir := "archer" if cls == "archer" else "paladin"
+	var anim_dir := "archer" if (cls == "archer" or cls == "medic") else "paladin"
 	var lib := AnimationLibrary.new()
 	var pos_scale: float = 0.01 if cls == "medic" else 1.0
 	_add_fbx_anim(lib, "idle", "res://assets/models/%s/idle.fbx" % anim_dir, true, pos_scale)
