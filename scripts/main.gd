@@ -85,6 +85,10 @@ func _ready() -> void:
 	updater.status_message.connect(func(t: String, b: String): game_state.emit_signal("event_message", t, b))
 	add_child(updater)
 
+	var asset_sync := AssetSync.new()
+	asset_sync.status_message.connect(func(t: String, b: String): game_state.emit_signal("event_message", t, b))
+	add_child(asset_sync)
+
 func _setup_music() -> void:
 	_bg_music = AudioStreamPlayer.new()
 	_bg_music.volume_db = -12.0
