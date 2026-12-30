@@ -509,6 +509,7 @@ func _fix_model_materials(node: Node) -> void:
 			var mat: Material = node.get_active_material(si)
 			if mat is StandardMaterial3D:
 				var m := mat.duplicate() as StandardMaterial3D
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
 				var c: Color = m.albedo_color
 				if m.metallic >= 0.25 or "armor" in m.resource_name.to_lower() or "paladin" in m.resource_name.to_lower() or "metal" in m.resource_name.to_lower() or "helmet" in m.resource_name.to_lower():
 					m.metallic = 0.65
