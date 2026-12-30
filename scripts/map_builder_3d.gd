@@ -8,6 +8,7 @@ var _unit_nodes: Dictionary = {} # unit_id -> UnitCard3D
 var _gate_hp_lbl: Label3D
 var _game_state: GameState
 var _ground_shader: Shader
+var _arrow_mesh: Mesh
 
 func setup(gs: GameState) -> void:
 	_game_state = gs
@@ -98,13 +99,23 @@ func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos:
 		var proj := Node3D.new()
 		var mesh_inst := MeshInstance3D.new()
 		if attacker_cls == "archer":
-			var shaft := CylinderMesh.new()
-			shaft.top_radius = 0.025
-			shaft.bottom_radius = 0.025
-			shaft.height = 0.55
-			mesh_inst.mesh = shaft
-			mesh_inst.rotation_degrees = Vector3(90, 0, 0)
-			mesh_inst.material_override = _make_mat(Color(0.88, 0.76, 0.48))
+			if _arrow_mesh == null and ResourceLoader.exists("res://assets/models/archer/archer.fbx"):
+				var ap := (load("res://assets/models/archer/archer.fbx") as PackedScene).instantiate()
+				var an := ap.find_child("Erika_Archer_Eyes_Mesh", true, false) as MeshInstance3D
+				if an != null and an.mesh != null:
+					_arrow_mesh = an.mesh
+				ap.free()
+			if _arrow_mesh != null:
+				mesh_inst.mesh = _arrow_mesh
+				mesh_inst.scale = Vector3.ONE * 0.85
+			else:
+				var shaft := CylinderMesh.new()
+				shaft.top_radius = 0.025
+				shaft.bottom_radius = 0.025
+				shaft.height = 0.55
+				mesh_inst.mesh = shaft
+				mesh_inst.rotation_degrees = Vector3(90, 0, 0)
+				mesh_inst.material_override = _make_mat(Color(0.88, 0.76, 0.48))
 		elif shot_mode == "fire":
 			var pot := SphereMesh.new()
 			pot.radius = 0.15
