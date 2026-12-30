@@ -219,6 +219,8 @@ func select_tile(x: int, y: int) -> void:
 
 	# Move if clicking a reachable tile (spend actual BFS path cost shown on the tile)
 	if sel != null and reachable.has(k):
+		var world_dist: float = Vector2(x - sel.x, y - sel.y).length() * 1.2
+		var move_dur: float = clamp(world_dist / (1.15 if sel.cls == "ram" else 2.2), 0.95 if sel.cls == "ram" else 0.48, 4.2 if sel.cls == "ram" else 2.4)
 		var cost: int = max(1, int(reachable_costs.get(k, GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)))))
 		sel.x = x
 		sel.y = y
@@ -247,7 +249,7 @@ func select_tile(x: int, y: int) -> void:
 		_refresh_selection_overlays()
 		_check_victory()
 		if sel.mov_left <= 0 and not sel.acted:
-			_check_auto_finish(sel)
+			_check_auto_finish(sel, move_dur + 0.30)
 		emit_signal("state_changed")
 		return
 
@@ -443,7 +445,7 @@ func _has_other_action(u: Dictionary) -> bool:
 		return true
 	return false
 
-func _check_auto_finish(u: Dictionary) -> void:
+func _check_auto_finish(u: Dictionary, delay_sec: float = 0.70) -> void:
 	if _has_other_action(u):
 		return
 	u.braced = true
@@ -452,7 +454,7 @@ func _check_auto_finish(u: Dictionary) -> void:
 	u.morale = min(100, u.morale + 5)
 	emit_signal("floating_text", u.x, u.y, "AUTO BRACE", "buff")
 	add_log("%s auto-braces (no actions left)." % u.name)
-	_auto_select_next(0.70)
+	_auto_select_next(delay_sec)
 
 var _ai_running: bool = false
 
