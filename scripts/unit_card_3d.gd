@@ -440,17 +440,18 @@ func _setup_3d_model(cls: String, faction: String) -> void:
 
 	var anim_dir := "archer" if cls == "archer" else "paladin"
 	var lib := AnimationLibrary.new()
-	if cls == "medic":
-		_add_fbx_anim(lib, "heal", "res://assets/models/medic/heal.fbx", false)
+	var pos_scale: float = 0.01 if cls == "medic" else 1.0
+	_add_fbx_anim(lib, "idle", "res://assets/models/%s/idle.fbx" % anim_dir, true, pos_scale)
+	_add_fbx_anim(lib, "walk", "res://assets/models/%s/walk.fbx" % anim_dir, true, pos_scale)
+	if cls == "archer":
+		_add_fbx_anim(lib, "draw", "res://assets/models/archer/draw.fbx", false, pos_scale)
+		_add_fbx_anim(lib, "recoil", "res://assets/models/archer/recoil.fbx", false, pos_scale)
+		_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false, pos_scale)
+	elif cls == "medic":
+		_add_fbx_anim(lib, "heal", "res://assets/models/medic/heal.fbx", false, 1.0)
+		_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false, pos_scale)
 	else:
-		_add_fbx_anim(lib, "idle", "res://assets/models/%s/idle.fbx" % anim_dir, true)
-		_add_fbx_anim(lib, "walk", "res://assets/models/%s/walk.fbx" % anim_dir, true)
-		if cls == "archer":
-			_add_fbx_anim(lib, "draw", "res://assets/models/archer/draw.fbx", false)
-			_add_fbx_anim(lib, "recoil", "res://assets/models/archer/recoil.fbx", false)
-			_add_fbx_anim(lib, "melee", "res://assets/models/archer/melee.fbx", false)
-		else:
-			_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false)
+		_add_fbx_anim(lib, "slash", "res://assets/models/paladin/slash.fbx", false, pos_scale)
 	if cls == "soldier":
 		_attach_soldier_sword(inst)
 	if _anim_player.has_animation_library("unit3d"):
@@ -529,7 +530,7 @@ func _find_anim_player(node: Node) -> AnimationPlayer:
 			return found
 	return null
 
-func _add_fbx_anim(lib: AnimationLibrary, anim_name: String, fbx_path: String, should_loop: bool) -> void:
+func _add_fbx_anim(lib: AnimationLibrary, anim_name: String, fbx_path: String, should_loop: bool, pos_scale: float = 1.0) -> void:
 	if not ResourceLoader.exists(fbx_path):
 		return
 	var packed := load(fbx_path) as PackedScene
@@ -542,6 +543,12 @@ func _add_fbx_anim(lib: AnimationLibrary, anim_name: String, fbx_path: String, s
 		if list.size() > 0:
 			var anim := ap.get_animation(list[0]).duplicate() as Animation
 			if anim != null:
+				if pos_scale != 1.0:
+					for ti in range(anim.get_track_count()):
+						if anim.track_get_type(ti) == Animation.TYPE_POSITION_3D:
+							for ki in range(anim.track_get_key_count(ti)):
+								var v: Vector3 = anim.track_get_key_value(ti, ki)
+								anim.track_set_key_value(ti, ki, v * pos_scale)
 				anim.loop_mode = Animation.LOOP_LINEAR if should_loop else Animation.LOOP_NONE
 				lib.add_animation(anim_name, anim)
 	tmp.free()
