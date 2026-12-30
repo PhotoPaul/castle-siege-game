@@ -448,13 +448,18 @@ func _has_other_action(u: Dictionary) -> bool:
 func _check_auto_finish(u: Dictionary, delay_sec: float = 0.70) -> void:
 	if _has_other_action(u):
 		return
+	if delay_sec > 0.0:
+		await get_tree().create_timer(delay_sec).timeout
+	if u.hp <= 0 or u.acted or _has_other_action(u):
+		return
 	u.braced = true
 	u.acted = true
 	u.stamina = min(100, u.stamina + 15)
 	u.morale = min(100, u.morale + 5)
 	emit_signal("floating_text", u.x, u.y, "AUTO BRACE", "buff")
 	add_log("%s auto-braces (no actions left)." % u.name)
-	_auto_select_next(delay_sec)
+	emit_signal("state_changed")
+	_auto_select_next(0.55)
 
 var _ai_running: bool = false
 
