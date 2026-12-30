@@ -199,7 +199,7 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 			_move_tween.kill()
 		var travel_dir := tile_world_pos - position
 		var travel_dist := travel_dir.length()
-		var move_dur: float = clamp(travel_dist / 2.2, 0.48, 2.4)
+		var move_dur: float = clamp(travel_dist / (1.15 if _is_ram else 2.2), 0.95 if _is_ram else 0.48, 4.2 if _is_ram else 2.4)
 		if _is_3d and _model_root != null:
 			if travel_dist > 0.01:
 				_model_root.rotation.y = atan2(travel_dir.x, travel_dir.z)
@@ -571,10 +571,10 @@ func play_melee_bounce(target_world_pos: Vector3) -> void:
 		if _move_tween != null and _move_tween.is_valid():
 			_move_tween.kill()
 		_move_tween = create_tween()
-		# Pull log back, slam forward into gate/target, rebound to rest
-		_move_tween.tween_property(_ram_log, "position:z", -0.26, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		_move_tween.tween_property(_ram_log, "position:z", 0.34, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		_move_tween.tween_property(_ram_log, "position:z", 0.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		# Heavy ram: slow pull back, solid slam forward into gate/target, slow rebound
+		_move_tween.tween_property(_ram_log, "position:z", -0.26, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_move_tween.tween_property(_ram_log, "position:z", 0.34, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_move_tween.tween_property(_ram_log, "position:z", 0.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		return
 	if _is_3d and _model_root != null:
 		var dir := target_world_pos - home

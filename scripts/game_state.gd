@@ -583,7 +583,7 @@ func ram_gate_selected() -> void:
 			gpos = gt
 	sel.acted = true
 	emit_signal("attack_played", sel.id, sel.cls, Vector2i(sel.x, sel.y), gpos, "")
-	await get_tree().create_timer(0.36).timeout
+	await get_tree().create_timer(0.64).timeout
 	var dmg: int = 12 + rng.randi_range(0, 4)
 	gate_hp = max(0, gate_hp - dmg)
 	emit_signal("floating_text", gpos.x, gpos.y, "GATE -%d" % dmg, "crit")
