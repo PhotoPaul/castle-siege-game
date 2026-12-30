@@ -76,6 +76,7 @@ func _mount_cached_packs() -> void:
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if not _downloading:
 		if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+			emit_signal("status_message", "Asset check failed", "HTTP %d (result %d)" % [response_code, result])
 			emit_signal("sync_finished")
 			return
 		var txt := body.get_string_from_utf8().trim_prefix("\ufeff")

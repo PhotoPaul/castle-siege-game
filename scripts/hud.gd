@@ -32,6 +32,9 @@ var _log_panel: PanelContainer
 var _log_text: RichTextLabel
 var _codex_panel: PanelContainer
 var _codex_content: VBoxContainer
+var _startup_panel: PanelContainer
+var _startup_log: RichTextLabel
+var _startup_title: Label
 
 func setup(gs: GameState, cam: CameraRig) -> void:
 	_gs = gs
@@ -229,6 +232,7 @@ func _build_ui() -> void:
 	var cx_vbox := VBoxContainer.new()
 	cx_vbox.add_theme_constant_override("separation", 8)
 	_codex_panel.add_child(cx_vbox)
+	_build_startup_overlay()
 
 	var cx_header := HBoxContainer.new()
 	cx_header.add_theme_constant_override("separation", 8)
@@ -558,6 +562,55 @@ func _on_start_pressed() -> void:
 	var d: String = diffs[_diff_opt.selected]
 	_menu_overlay.visible = false
 	emit_signal("start_requested", r, d)
+
+func _build_startup_overlay() -> void:
+	_startup_panel = PanelContainer.new()
+	_startup_panel.anchor_left = 0.18
+	_startup_panel.anchor_right = 0.82
+	_startup_panel.anchor_top = 0.28
+	_startup_panel.anchor_bottom = 0.72
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.10, 0.14, 0.96)
+	style.border_color = Color(0.45, 0.65, 0.95, 0.85)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	style.content_margin_top = 14
+	style.content_margin_bottom = 14
+	_startup_panel.add_theme_stylebox_override("panel", style)
+	_startup_panel.visible = false
+	add_child(_startup_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	_startup_panel.add_child(vbox)
+
+	_startup_title = Label.new()
+	_startup_title.text = "Checking for updates..."
+	_startup_title.add_theme_font_size_override("font_size", 22)
+	vbox.add_child(_startup_title)
+
+	_startup_log = RichTextLabel.new()
+	_startup_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_startup_log.scroll_following = true
+	_startup_log.text = ""
+	vbox.add_child(_startup_log)
+
+func set_startup_log(title: String, line: String) -> void:
+	if _startup_panel == null:
+		return
+	_startup_panel.visible = true
+	_menu_overlay.visible = false
+	_startup_title.text = title
+	if line != "":
+		_startup_log.append_text(line + "\n")
+
+func hide_startup_log() -> void:
+	if _startup_panel != null:
+		_startup_panel.visible = false
+	if _menu_overlay != null and _gs.phase == "menu":
+		_menu_overlay.visible = true
 
 func _show_toast(title: String, body: String) -> void:
 	_toast_label.text = "%s: %s" % [title, body]

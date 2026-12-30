@@ -86,8 +86,18 @@ func _ready() -> void:
 	add_child(updater)
 
 	var asset_sync := AssetSync.new()
-	asset_sync.status_message.connect(func(t: String, b: String): game_state.emit_signal("event_message", t, b))
+	asset_sync.status_message.connect(func(t: String, b: String):
+		game_state.emit_signal("event_message", t, b)
+		if OS.get_name() == "Android":
+			hud.set_startup_log(t, "%s: %s" % [t, b])
+	)
 	asset_sync.pack_ready.connect(func(_pname: String): map_builder.reload_units())
+	asset_sync.sync_finished.connect(func():
+		if OS.get_name() == "Android":
+			hud.hide_startup_log()
+	)
+	if OS.get_name() == "Android":
+		hud.set_startup_log("Checking for updates...", "Contacting GitHub Pages asset manifest...")
 	add_child(asset_sync)
 
 func _setup_music() -> void:
