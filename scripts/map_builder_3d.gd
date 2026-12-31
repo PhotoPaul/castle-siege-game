@@ -791,6 +791,21 @@ func _build_prop(ch: String) -> Node3D:
 			gate.position = Vector3(0, 0.44, 0)
 			gate.material_override = _make_mat(Color(0.36, 0.22, 0.12))
 			n.add_child(gate)
+			var lintel := MeshInstance3D.new()
+			var lm := BoxMesh.new()
+			lm.size = Vector3(tile_size * 0.96, 0.26, tile_size * 0.78)
+			lintel.mesh = lm
+			lintel.position = Vector3(0, 0.84, 0)
+			lintel.material_override = _make_mat(Color(0.52, 0.50, 0.47))
+			n.add_child(lintel)
+			for ox in [-0.32, 0.0, 0.32]:
+				var gm2 := MeshInstance3D.new()
+				var mm2 := BoxMesh.new()
+				mm2.size = Vector3(0.2, 0.22, 0.2)
+				gm2.mesh = mm2
+				gm2.position = Vector3(ox, 1.07, 0.25)
+				gm2.material_override = _make_mat(Color(0.48, 0.46, 0.43))
+				n.add_child(gm2)
 		"^":
 			var hill := MeshInstance3D.new()
 			var hm := CylinderMesh.new()
