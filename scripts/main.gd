@@ -12,6 +12,8 @@ const SETTINGS_PATH := "user://settings.cfg"
 var _music_enabled := true
 
 func _ready() -> void:
+	if OS.get_name() == "Android":
+		Engine.max_fps = 60
 	# Lighting & dynamic sky
 	sun_light = DirectionalLight3D.new()
 	sun_light.rotation_degrees = Vector3(-48, -32, 0)

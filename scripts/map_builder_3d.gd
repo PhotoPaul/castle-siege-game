@@ -196,11 +196,22 @@ func tile_world_pos(x: int, y: int) -> Vector3:
 		h = 1.65
 	return Vector3((x + 0.5) * tile_size, h, (y + 0.5) * tile_size)
 
+var _mat_cache: Dictionary = {}
+
 func _make_mat(color: Color, roughness: float = 0.85) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = roughness
-	return m
+	if color.a >= 0.999:
+		var key := "%s_%.2f" % [color.to_html(false), roughness]
+		if _mat_cache.has(key):
+			return _mat_cache[key]
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = roughness
+		_mat_cache[key] = m
+		return m
+	var m_alpha := StandardMaterial3D.new()
+	m_alpha.albedo_color = color
+	m_alpha.roughness = roughness
+	return m_alpha
 
 var _terrain_mats: Dictionary = {}
 
