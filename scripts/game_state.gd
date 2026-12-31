@@ -501,7 +501,7 @@ func get_action_impact_delay(cls: String, dist: int, shot_mode: String = "") -> 
 		return 1.03 + 0.80
 	if cls == "catapult" and dist > 1:
 		var flight := 0.95 if shot_mode == "scatter" else 1.05
-		return 1.70 + flight
+		return 0.34 + flight
 	if cls == "ram":
 		return 0.64
 	return 0.28

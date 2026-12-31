@@ -71,8 +71,8 @@ func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos:
 			await get_tree().create_timer(1.03).timeout
 		elif attacker_cls == "catapult" and _unit_nodes.has(attacker_id):
 			_unit_nodes[attacker_id].play_ranged_shot(end_w)
-			# Wait for the catapult Fire animation (0.85s at 0.5x speed = 1.70s) before launching
-			await get_tree().create_timer(1.70).timeout
+			# Release projectile at exact crossbar slam moment (0.17s at 0.5x speed = 0.34s)
+			await get_tree().create_timer(0.34).timeout
 		var p_start := start_w + Vector3(0, 0.75, 0)
 		var p_end := end_w + Vector3(0, 0.65, 0)
 		var arc_h: float = 1.1 + dist * 0.35
