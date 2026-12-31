@@ -228,7 +228,6 @@ func _build_animations() -> void:
 	lib.add_animation("Move_Roll", _make_move_roll())
 	lib.add_animation("Reload_Winch", _make_reload_winch())
 	lib.add_animation("Fire", _make_fire())
-	lib.add_animation("Hit_React", _make_hit_react())
 	anim_player.add_animation_library("", lib)
 
 func _make_idle_unloaded() -> Animation:
