@@ -742,17 +742,25 @@ func _build_prop(ch: String) -> Node3D:
 			tower.position = Vector3(0, 0.725, 0)
 			tower.material_override = _make_mat(Color(0.45, 0.43, 0.41))
 			n.add_child(tower)
-			var roof := MeshInstance3D.new()
-			var rm := CylinderMesh.new()
-			rm.top_radius = 0.05
-			rm.bottom_radius = tile_size * 0.58
-			rm.height = 0.55
-			rm.radial_segments = 4
-			roof.mesh = rm
-			roof.position = Vector3(0, 1.72, 0)
-			roof.rotation.y = PI * 0.25
-			roof.material_override = _make_mat(Color(0.55, 0.20, 0.16))
-			n.add_child(roof)
+			# Flat battlemented merlons around all 4 edges (open top so archers stand cleanly)
+			var m_mat := _make_mat(Color(0.55, 0.54, 0.52), 0.90)
+			for side_z in [-tile_size * 0.42, tile_size * 0.42]:
+				for mx in [-tile_size * 0.30, 0.0, tile_size * 0.30]:
+					var m := MeshInstance3D.new()
+					var mm := BoxMesh.new()
+					mm.size = Vector3(tile_size * 0.18, 0.22, tile_size * 0.14)
+					m.mesh = mm
+					m.position = Vector3(mx, 1.56, side_z)
+					m.material_override = m_mat
+					n.add_child(m)
+			for side_x in [-tile_size * 0.42, tile_size * 0.42]:
+				var m2 := MeshInstance3D.new()
+				var mm2 := BoxMesh.new()
+				mm2.size = Vector3(tile_size * 0.14, 0.22, tile_size * 0.18)
+				m2.mesh = mm2
+				m2.position = Vector3(side_x, 1.56, 0.0)
+				m2.material_override = m_mat
+				n.add_child(m2)
 		"K":
 			var keep := MeshInstance3D.new()
 			var km := BoxMesh.new()
