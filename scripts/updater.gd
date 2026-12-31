@@ -7,7 +7,7 @@ extends Node
 
 signal status_message(title: String, body: String)
 
-const APP_VERSION := "v0.1.60"
+const APP_VERSION := "v0.1.61"
 const API_URL := "https://api.github.com/repos/PhotoPaul/castle-siege-game/releases/latest"
 const APK_SAVE_PATH := "user://update.apk"
 
@@ -21,6 +21,7 @@ func _ready() -> void:
 	if OS.get_name() != "Android":
 		return
 	_http = HTTPRequest.new()
+	_http.download_chunk_size = 1048576
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
 	emit_signal("status_message", "Checking for app update...", "Current version: %s" % APP_VERSION)

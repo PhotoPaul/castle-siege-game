@@ -33,6 +33,7 @@ func _ready() -> void:
 	_mount_cached_packs()
 
 	_http = HTTPRequest.new()
+	_http.download_chunk_size = 1048576
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
 	_http.request(MANIFEST_URL, ["User-Agent: CastleSiege-Godot"])
