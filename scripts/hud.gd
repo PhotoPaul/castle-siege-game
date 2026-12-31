@@ -663,11 +663,16 @@ func _refresh() -> void:
 	var sel_u = _gs.get_selected_unit()
 	var tgt_u = _gs.get_pending_target()
 	if sel_u != null and _gs.pending_attack_target_id == "__GATE__":
-		var mode := str(sel_u.get("shot_mode", "boulder"))
-		var est_dmg := 14 if mode == "boulder" else (4 if mode == "scatter" else 6)
-		_forecast_label.text = "%s -> Gate [%s]\nGate HP: %d/%d | Est. DMG: %d" % [
-			sel_u.name, mode.capitalize(), _gs.gate_hp, _gs.max_gate_hp, est_dmg
-		]
+		if sel_u.cls == "ram":
+			_forecast_label.text = "%s -> Gate [Ram]\nGate HP: %d/%d | Est. DMG: 12-16" % [
+				sel_u.name, _gs.gate_hp, _gs.max_gate_hp
+			]
+		else:
+			var mode := str(sel_u.get("shot_mode", "boulder"))
+			var est_dmg := 14 if mode == "boulder" else (4 if mode == "scatter" else 6)
+			_forecast_label.text = "%s -> Gate [%s]\nGate HP: %d/%d | Est. DMG: %d" % [
+				sel_u.name, mode.capitalize(), _gs.gate_hp, _gs.max_gate_hp, est_dmg
+			]
 		_forecast_panel.visible = true
 	elif sel_u != null and tgt_u != null:
 		var fc := GameLogic.forecast_attack(sel_u, tgt_u, _gs.destroyed_walls, _gs.weather, _gs.is_night)

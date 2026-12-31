@@ -75,7 +75,10 @@ func confirm_pending_attack() -> void:
 	var tgt = get_pending_target()
 	pending_attack_target_id = ""
 	if sel != null and pid == "__GATE__":
-		_catapult_attack_gate(sel, GameLogic.get_gate_tiles()[0])
+		if sel.cls == "ram":
+			ram_gate_selected()
+		else:
+			_catapult_attack_gate(sel, GameLogic.get_gate_tiles()[0])
 	elif sel != null and tgt != null:
 		_perform_attack(sel, tgt)
 	else:
@@ -189,7 +192,12 @@ func select_tile(x: int, y: int) -> void:
 	if sel != null and not sel.acted and gate_hp > 0 and GameLogic.is_gate_tile(x, y):
 		var gdist := GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y))
 		if sel.cls == "ram" and gdist == 1:
-			ram_gate_selected()
+			if pending_attack_target_id == "__GATE__":
+				pending_attack_target_id = ""
+				ram_gate_selected()
+			else:
+				pending_attack_target_id = "__GATE__"
+				emit_signal("state_changed")
 			return
 		if sel.cls == "catapult" and sel.ammo != 0 and gdist >= sel.min_range and gdist <= sel.max_range:
 			if pending_attack_target_id == "__GATE__":
