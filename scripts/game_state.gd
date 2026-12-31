@@ -281,8 +281,7 @@ func _refresh_selection_overlays() -> void:
 	reachable_costs = GameLogic.reachable_costs(sel, units, destroyed_walls, ladders, gate_hp, sel.mov_left + sel.mov)
 	reachable.clear()
 	for rk in reachable_costs.keys():
-		var parts := str(rk).split(",")
-		reachable.append(Vector2i(int(parts[0]), int(parts[1])))
+		reachable[rk] = true
 	attack_targets = GameLogic.targets_from(sel, units, destroyed_walls, burning, ladders, keep_hp)
 	if sel.cls == "medic" and sel.bandages > 0:
 		for u in units:
