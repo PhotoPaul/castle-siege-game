@@ -146,7 +146,11 @@ func _build_ui() -> void:
 	top_hbox.add_child(btn_codex)
 
 	var btn_music := Button.new()
-	btn_music.text = "♪ On"
+	var _mcfg := ConfigFile.new()
+	var _mon := true
+	if _mcfg.load("user://settings.cfg") == OK:
+		_mon = bool(_mcfg.get_value("audio", "music_enabled", true))
+	btn_music.text = "♪ On" if _mon else "♪ Off"
 	btn_music.custom_minimum_size = Vector2(58, 36)
 	_style_button(btn_music, Color(0.22, 0.36, 0.34))
 	btn_music.pressed.connect(func(): emit_signal("toggle_music_requested", btn_music))

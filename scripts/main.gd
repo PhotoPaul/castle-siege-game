@@ -8,6 +8,8 @@ var sun_light: DirectionalLight3D
 var _env: Environment
 var _sky_mat: ProceduralSkyMaterial
 var _bg_music: AudioStreamPlayer
+const SETTINGS_PATH := "user://settings.cfg"
+var _music_enabled := true
 
 func _ready() -> void:
 	# Lighting & dynamic sky
@@ -72,10 +74,16 @@ func _ready() -> void:
 			return
 		if _bg_music.playing:
 			_bg_music.stop()
+			_music_enabled = false
 			btn.text = "♪ Off"
 		else:
 			_bg_music.play(0.0)
+			_music_enabled = true
 			btn.text = "♪ On"
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS_PATH)
+		cfg.set_value("audio", "music_enabled", _music_enabled)
+		cfg.save(SETTINGS_PATH)
 	)
 
 	game_state.state_changed.connect(_sync_lighting)
@@ -105,6 +113,9 @@ func _ready() -> void:
 	add_child(asset_sync)
 
 func _setup_music() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		_music_enabled = bool(cfg.get_value("audio", "music_enabled", true))
 	_bg_music = AudioStreamPlayer.new()
 	_bg_music.volume_db = -12.0
 	var path := "res://assets/audio/bg_music.ogg"
@@ -113,7 +124,7 @@ func _setup_music() -> void:
 		if stream is AudioStreamOggVorbis:
 			stream.loop = true
 		_bg_music.stream = stream
-		_bg_music.autoplay = true
+		_bg_music.autoplay = _music_enabled
 	add_child(_bg_music)
 
 	_sync_lighting()
