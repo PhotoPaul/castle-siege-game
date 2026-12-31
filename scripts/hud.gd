@@ -193,6 +193,34 @@ func _build_ui() -> void:
 	_forecast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fc_vbox.add_child(_forecast_label)
 
+	var cat_row := HBoxContainer.new()
+	cat_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cat_row.add_theme_constant_override("separation", 8)
+	fc_vbox.add_child(cat_row)
+
+	_btn_boulder = Button.new()
+	_btn_boulder.text = "Boulder"
+	_btn_boulder.custom_minimum_size = Vector2(96, 36)
+	_style_button(_btn_boulder, Color(0.36, 0.38, 0.42))
+	_btn_boulder.pressed.connect(func(): _gs.set_catapult_mode("boulder"))
+	cat_row.add_child(_btn_boulder)
+
+	_btn_scatter = Button.new()
+	_btn_scatter.text = "Scatter"
+	_btn_scatter.custom_minimum_size = Vector2(96, 36)
+	_style_button(_btn_scatter, Color(0.56, 0.44, 0.16))
+	_btn_scatter.pressed.connect(func(): _gs.set_catapult_mode("scatter"))
+	cat_row.add_child(_btn_scatter)
+
+	_btn_fire = Button.new()
+	_btn_fire.text = "Fire Pot"
+	_btn_fire.icon = load("res://assets/icons/action_fire.svg")
+	_btn_fire.expand_icon = true
+	_btn_fire.custom_minimum_size = Vector2(104, 36)
+	_style_button(_btn_fire, Color(0.72, 0.32, 0.12))
+	_btn_fire.pressed.connect(func(): _gs.set_catapult_mode("fire"))
+	cat_row.add_child(_btn_fire)
+
 	var fc_btns := HBoxContainer.new()
 	fc_btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	fc_btns.add_theme_constant_override("separation", 12)
@@ -328,29 +356,6 @@ func _build_ui() -> void:
 	_style_button(_btn_overwatch, Color(0.42, 0.28, 0.62))
 	_btn_overwatch.pressed.connect(func(): _gs.overwatch_selected())
 	bot_hbox.add_child(_btn_overwatch)
-
-	_btn_boulder = Button.new()
-	_btn_boulder.text = "Boulder"
-	_btn_boulder.custom_minimum_size = Vector2(96, 44)
-	_style_button(_btn_boulder, Color(0.36, 0.38, 0.42))
-	_btn_boulder.pressed.connect(func(): _gs.set_catapult_mode("boulder"))
-	bot_hbox.add_child(_btn_boulder)
-
-	_btn_scatter = Button.new()
-	_btn_scatter.text = "Scatter"
-	_btn_scatter.custom_minimum_size = Vector2(96, 44)
-	_style_button(_btn_scatter, Color(0.56, 0.44, 0.16))
-	_btn_scatter.pressed.connect(func(): _gs.set_catapult_mode("scatter"))
-	bot_hbox.add_child(_btn_scatter)
-
-	_btn_fire = Button.new()
-	_btn_fire.text = "Fire Pot"
-	_btn_fire.icon = load("res://assets/icons/action_fire.svg")
-	_btn_fire.expand_icon = true
-	_btn_fire.custom_minimum_size = Vector2(104, 44)
-	_style_button(_btn_fire, Color(0.72, 0.32, 0.12))
-	_btn_fire.pressed.connect(func(): _gs.set_catapult_mode("fire"))
-	bot_hbox.add_child(_btn_fire)
 
 	_btn_ram_gate = Button.new()
 	_btn_ram_gate.text = "Ram Gate"
