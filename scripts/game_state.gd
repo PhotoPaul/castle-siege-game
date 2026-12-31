@@ -689,7 +689,6 @@ func end_player_turn() -> void:
 			u.acted = true
 			u.stamina = min(100, u.stamina + 15)
 			u.morale = min(100, u.morale + 5)
-			emit_signal("floating_text", u.x, u.y, "AUTO BRACE", "buff")
 	phase = "enemy"
 	selected_unit_id = ""
 	reachable.clear()
