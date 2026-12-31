@@ -93,7 +93,10 @@ func _ready() -> void:
 	updater.status_message.connect(func(t: String, b: String):
 		game_state.emit_signal("event_message", t, b)
 		if OS.get_name() == "Android":
-			hud.set_startup_log(t, "%s: %s" % [t, b])
+			if t == "App Update" or t == "Update Check":
+				hud.hide_startup_log()
+			else:
+				hud.set_startup_log(t, "%s: %s" % [t, b])
 	)
 	add_child(updater)
 
