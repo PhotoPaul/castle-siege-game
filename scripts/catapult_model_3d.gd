@@ -264,20 +264,6 @@ func _make_move_roll() -> Animation:
 	a.loop_mode = Animation.LOOP_LINEAR
 	_track_vec(a, "Chassis/Front_Wheels:rotation", [[0.0, Vector3.ZERO], [0.9, Vector3(TAU, 0, 0)]])
 	_track_vec(a, "Chassis/Rear_Wheels:rotation", [[0.0, Vector3.ZERO], [0.9, Vector3(TAU, 0, 0)]])
-	_track_vec(a, "Chassis:position", [
-		[0.0, Vector3.ZERO],
-		[0.22, Vector3(0, 0.024, 0)],
-		[0.45, Vector3.ZERO],
-		[0.68, Vector3(0, 0.020, 0)],
-		[0.9, Vector3.ZERO],
-	])
-	_track_vec(a, "Chassis:rotation", [
-		[0.0, Vector3(0, 0, 0.02)],
-		[0.22, Vector3(0.025, 0, -0.025)],
-		[0.45, Vector3(-0.015, 0, 0.025)],
-		[0.68, Vector3(0.02, 0, -0.02)],
-		[0.9, Vector3(0, 0, 0.02)],
-	])
 	return a
 
 func _make_move_hop() -> Animation:

@@ -17,6 +17,8 @@ var _anim_player: AnimationPlayer
 var _ram_log: Node3D
 var _ram_wheels: Array[Node3D] = []
 var _is_ram := false
+var _is_catapult := false
+var _catapult: CatapultModel3D
 var _is_3d := false
 var _is_selected := false
 var _pulse_time := 0.0
@@ -54,13 +56,14 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 		_setup_ram_model(unit.faction)
 	elif unit.cls == "catapult":
 		_is_3d = true
+		_is_catapult = true
 		sprite.visible = false
-		var cat := CatapultModel3D.new()
-		cat.rotation.y = PI if unit.faction == "player" else 0.0
-		add_child(cat)
-		cat.setup(unit.faction)
-		_model_root = cat
-		_anim_player = cat.anim_player
+		_catapult = CatapultModel3D.new()
+		_catapult.rotation.y = PI if unit.faction == "player" else 0.0
+		add_child(_catapult)
+		_catapult.setup(unit.faction)
+		_model_root = _catapult
+		_anim_player = _catapult.anim_player
 
 	# Full-height click/tap hitbox so clicking anywhere on the vertical card selects/attacks it
 	hitbox = Area3D.new()
@@ -567,6 +570,14 @@ func _add_fbx_anim(lib: AnimationLibrary, anim_name: String, fbx_path: String, s
 	tmp.free()
 
 func _play_anim(anim_name: String) -> void:
+	if _is_catapult and _catapult != null:
+		if anim_name == "walk":
+			_catapult.play_anim("Move_Roll")
+		elif anim_name == "fire":
+			_catapult.play_anim("Fire")
+		else:
+			_catapult.play_anim("Idle_Loaded" if _last_ammo != 0 else "Idle_Unloaded")
+		return
 	if _anim_player == null:
 		return
 	var full := "unit3d/" + anim_name
@@ -580,6 +591,9 @@ func play_ranged_shot(target_world_pos: Vector3) -> void:
 	var dir := target_world_pos - position
 	if dir.length() > 0.01:
 		_model_root.rotation.y = atan2(dir.x, dir.z)
+	if _is_catapult and _catapult != null:
+		_catapult.play_anim("Fire")
+		return
 	_play_anim("draw")
 	if _move_tween != null and _move_tween.is_valid():
 		_move_tween.kill()

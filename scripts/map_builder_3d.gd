@@ -69,6 +69,10 @@ func _play_attack_animation(attacker_id: String, attacker_cls: String, from_pos:
 			_unit_nodes[attacker_id].play_ranged_shot(end_w)
 			# Wait for the exact draw.fbx duration (1.03s) before releasing the arrow with recoil.fbx
 			await get_tree().create_timer(1.03).timeout
+		elif attacker_cls == "catapult" and _unit_nodes.has(attacker_id):
+			_unit_nodes[attacker_id].play_ranged_shot(end_w)
+			# Wait for the catapult Fire animation (0.85s) to finish before launching the projectile
+			await get_tree().create_timer(0.85).timeout
 		var p_start := start_w + Vector3(0, 0.75, 0)
 		var p_end := end_w + Vector3(0, 0.65, 0)
 		var arc_h: float = 1.1 + dist * 0.35
