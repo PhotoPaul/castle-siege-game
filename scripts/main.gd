@@ -116,6 +116,7 @@ func _ready() -> void:
 	add_child(asset_sync)
 
 	if not GameLogic.custom_map_rows.is_empty():
+		hud._menu_overlay.visible = false
 		game_state.start_battle("attacker", "knight")
 
 func _setup_music() -> void:
