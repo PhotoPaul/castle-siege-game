@@ -216,13 +216,19 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 		if _is_3d and _model_root != null:
 			if travel_dist > 0.01:
 				_model_root.rotation.y = atan2(travel_dir.x, travel_dir.z)
-			_play_anim("walk")
+			if not _is_catapult:
+				_play_anim("walk")
 		_move_tween = create_tween()
 		_move_tween.tween_property(self, "position", tile_world_pos, move_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		if _is_ram and _ram_wheels.size() > 0:
 			var spin_amt: float = travel_dist * 4.2
 			for wh in _ram_wheels:
 				_move_tween.parallel().tween_property(wh, "rotation:x", wh.rotation.x + spin_amt, move_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		elif _is_catapult and _catapult != null:
+			var spin_amt: float = travel_dist * 4.2
+			for wh in [_catapult.front_wheels, _catapult.rear_wheels]:
+				if wh != null:
+					_move_tween.parallel().tween_property(wh, "rotation:x", wh.rotation.x + spin_amt, move_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		if _is_3d:
 			var d := delta_tile
 			_move_tween.tween_callback(func():
