@@ -466,6 +466,13 @@ func _build_ui() -> void:
 	start_btn.pressed.connect(_on_start_pressed)
 	vbox.add_child(start_btn)
 
+	var gen_btn := Button.new()
+	gen_btn.text = "Generate Map"
+	gen_btn.custom_minimum_size = Vector2(200, 42)
+	_style_button(gen_btn, Color(0.24, 0.42, 0.62), Color(0.76, 0.88, 1.0, 0.85))
+	gen_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/castle_map_gen.tscn"))
+	vbox.add_child(gen_btn)
+
 	var exit_btn := Button.new()
 	exit_btn.text = "Exit"
 	exit_btn.custom_minimum_size = Vector2(200, 42)
