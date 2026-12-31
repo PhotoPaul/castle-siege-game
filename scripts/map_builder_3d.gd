@@ -327,11 +327,23 @@ func _build_grid() -> void:
 			if prop != null:
 				if ch == "#":
 					var wchars := ["#", "T", "G"]
+					var ext_chars := ["~", "s", ".", "f", "F", "v", "r", "^", "m"]
 					var has_ns: bool = wchars.has(GameLogic.terrain_char(x, y - 1)) or wchars.has(GameLogic.terrain_char(x, y + 1))
 					var has_ew: bool = wchars.has(GameLogic.terrain_char(x - 1, y)) or wchars.has(GameLogic.terrain_char(x + 1, y))
 					if has_ns and not has_ew:
-						var east_out: bool = GameLogic.terrain_char(x + 1, y) in ["~", "s", ".", "f", "F"]
-						prop.rotation.y = PI * 0.5 if east_out else -PI * 0.5
+						var east_out: bool = ext_chars.has(GameLogic.terrain_char(x + 1, y))
+						var west_out: bool = ext_chars.has(GameLogic.terrain_char(x - 1, y))
+						if east_out and not west_out:
+							prop.rotation.y = PI * 0.5
+						else:
+							prop.rotation.y = -PI * 0.5
+					else:
+						var north_out: bool = ext_chars.has(GameLogic.terrain_char(x, y - 1))
+						var south_out: bool = ext_chars.has(GameLogic.terrain_char(x, y + 1))
+						if north_out and not south_out:
+							prop.rotation.y = PI
+						else:
+							prop.rotation.y = 0.0
 				root.add_child(prop)
 
 			# Tile selection / reachable / attack highlight
