@@ -198,15 +198,7 @@ func setup(faction: String = "player") -> void:
 		var spoke := _box(Vector3(0.03, 0.26, 0.03), iron_hi, Vector3(sx * 1.12, 0.0, 0.0))
 		winch_drum.add_child(spoke)
 
-	# --- CUSTOMIZABLE FACTION BANNER ---
-	banner = Node3D.new()
-	banner.name = "Banner"
-	banner.position = Vector3(-0.34, 0.35, -0.34)
-	chassis.add_child(banner)
-	banner.add_child(_cyl(0.018, 0.022, 0.72, 6, iron, Vector3(0, 0.36, 0), Vector3.ZERO))
-	banner.add_child(_box(Vector3(0.014, 0.24, 0.30), cloth, Vector3(0.0, 0.60, -0.15)))
-
-	# Build AnimationPlayer with all 8 requested animations
+	# Build AnimationPlayer with requested animations
 	_build_animations()
 	play_anim("Idle_Unloaded")
 
@@ -236,7 +228,6 @@ func _make_idle_unloaded() -> Animation:
 	a.loop_mode = Animation.LOOP_LINEAR
 	_track_vec(a, "Chassis:position", [[0.0, Vector3.ZERO], [1.2, Vector3(0, 0.008, 0)], [2.4, Vector3.ZERO]])
 	_track_vec(a, "Chassis/Throwing_Arm:rotation", [[0.0, Vector3(ARM_REST_PITCH, 0, 0)], [2.4, Vector3(ARM_REST_PITCH, 0, 0)]])
-	_track_vec(a, "Chassis/Banner:rotation", [[0.0, Vector3(0, 0, 0)], [0.8, Vector3(0.06, 0.14, 0.04)], [1.6, Vector3(-0.04, -0.10, -0.02)], [2.4, Vector3(0, 0, 0)]])
 	return a
 
 func _make_idle_loaded() -> Animation:
@@ -255,7 +246,6 @@ func _make_idle_loaded() -> Animation:
 		[0.4, Vector3(1.07, 0.93, 1.07)],
 		[0.8, Vector3(1.04, 0.96, 1.04)],
 	])
-	_track_vec(a, "Chassis/Banner:rotation", [[0.0, Vector3(0, 0, 0)], [0.4, Vector3(0.04, 0.10, 0.02)], [0.8, Vector3(0, 0, 0)]])
 	return a
 
 func _make_move_roll() -> Animation:
