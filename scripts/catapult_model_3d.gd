@@ -260,10 +260,10 @@ func _make_idle_loaded() -> Animation:
 
 func _make_move_roll() -> Animation:
 	var a := Animation.new()
-	a.length = 0.9
+	a.length = 2.2
 	a.loop_mode = Animation.LOOP_LINEAR
-	_track_vec(a, "Chassis/Front_Wheels:rotation", [[0.0, Vector3.ZERO], [0.9, Vector3(TAU, 0, 0)]])
-	_track_vec(a, "Chassis/Rear_Wheels:rotation", [[0.0, Vector3.ZERO], [0.9, Vector3(TAU, 0, 0)]])
+	_track_vec(a, "Chassis/Front_Wheels:rotation", [[0.0, Vector3.ZERO], [2.2, Vector3(-TAU, 0, 0)]])
+	_track_vec(a, "Chassis/Rear_Wheels:rotation", [[0.0, Vector3.ZERO], [2.2, Vector3(-TAU, 0, 0)]])
 	return a
 
 func _make_move_hop() -> Animation:
