@@ -289,7 +289,7 @@ func _catapult_attack_gate(attacker: Dictionary, gate_pos: Vector2i) -> void:
 	attacker.ammo = int(attacker.ammo_types.get(mode, 0))
 	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), gate_pos, mode)
 	emit_signal("state_changed")
-	await get_tree().create_timer(1.15).timeout
+	await get_tree().create_timer(get_action_impact_delay("catapult", GameLogic.manhattan(Vector2i(attacker.x, attacker.y), gate_pos), mode)).timeout
 	var dmg: int = (12 + rng.randi_range(0, 4)) if mode == "boulder" else (4 if mode == "scatter" else 6)
 	gate_hp = max(0, gate_hp - dmg)
 	emit_signal("floating_text", gate_pos.x, gate_pos.y, "GATE -%d" % dmg, "crit")
@@ -327,7 +327,7 @@ func _catapult_attack_keep(attacker: Dictionary, keep_pos: Vector2i) -> void:
 	attacker.ammo = int(attacker.ammo_types.get(mode, 0))
 	emit_signal("attack_played", attacker.id, attacker.cls, Vector2i(attacker.x, attacker.y), keep_pos, mode)
 	emit_signal("state_changed")
-	await get_tree().create_timer(1.15).timeout
+	await get_tree().create_timer(get_action_impact_delay("catapult", GameLogic.manhattan(Vector2i(attacker.x, attacker.y), keep_pos), mode)).timeout
 	var dmg: int = (12 + rng.randi_range(0, 4)) if mode == "boulder" else (4 if mode == "scatter" else 6)
 	keep_hp = max(0, keep_hp - dmg)
 	emit_signal("floating_text", keep_pos.x, keep_pos.y, "KEEP -%d" % dmg, "crit")
@@ -367,12 +367,9 @@ func cycle_ready_unit(dir: int) -> Variant:
 func _perform_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	var dist := GameLogic.manhattan(Vector2i(attacker.x, attacker.y), Vector2i(defender.x, defender.y))
 	var delay := 0.24
-	if attacker.cls == "archer" and dist > 1:
-		delay = 1.83 if attacker.cls == "archer" else 0.80
-	elif attacker.cls == "catapult" and dist > 1:
-		delay = 1.15
 	attacker.acted = true
 	var shot_mode: String = attacker.shot_mode if attacker.cls == "catapult" else ""
+	delay = get_action_impact_delay(attacker.cls, dist, shot_mode)
 	if attacker.cls == "catapult" and int(attacker.ammo_types.get(shot_mode, 0)) > 0:
 		attacker.ammo_types[shot_mode] = int(attacker.ammo_types[shot_mode]) - 1
 		attacker.ammo = int(attacker.ammo_types[shot_mode])
@@ -513,6 +510,17 @@ func heal_selected() -> void:
 	_refresh_selection_overlays()
 	emit_signal("state_changed")
 
+# Single source of truth for sequential Action Pipeline impact delay (windup + projectile flight)
+func get_action_impact_delay(cls: String, dist: int, shot_mode: String = "") -> float:
+	if cls == "archer" and dist > 1:
+		return 1.03 + 0.80
+	if cls == "catapult" and dist > 1:
+		var flight := 0.95 if shot_mode == "scatter" else 1.05
+		return 1.70 + flight
+	if cls == "ram":
+		return 0.64
+	return 0.28
+
 func set_catapult_mode(mode: String) -> void:
 	var sel = get_selected_unit()
 	if sel == null or sel.cls != "catapult":
@@ -590,7 +598,7 @@ func ram_gate_selected() -> void:
 			gpos = gt
 	sel.acted = true
 	emit_signal("attack_played", sel.id, sel.cls, Vector2i(sel.x, sel.y), gpos, "")
-	await get_tree().create_timer(0.64).timeout
+	await get_tree().create_timer(get_action_impact_delay("ram", 1)).timeout
 	var dmg: int = 12 + rng.randi_range(0, 4)
 	gate_hp = max(0, gate_hp - dmg)
 	emit_signal("floating_text", gpos.x, gpos.y, "GATE -%d" % dmg, "crit")
@@ -648,7 +656,7 @@ func _run_ai_turn() -> void:
 			if vis_any:
 				var dist := GameLogic.manhattan(Vector2i(u.x, u.y), Vector2i(target.x, target.y))
 				var is_ranged: bool = (u.cls == "archer" or u.cls == "catapult") and dist > 1
-				var impact_delay: float = 1.83 if (u.cls == "archer" and dist > 1) else (0.80 if is_ranged else 0.28)
+				var impact_delay: float = get_action_impact_delay(u.cls, dist, str(u.get("shot_mode", "")))
 				emit_signal("attack_played", u.id, u.cls, Vector2i(u.x, u.y), Vector2i(target.x, target.y), str(u.get("shot_mode", "")))
 				await get_tree().create_timer(impact_delay).timeout
 				var res := GameLogic.resolve_attack(u, target, destroyed_walls, weather, is_night, rng)
@@ -688,7 +696,7 @@ func _trigger_overwatch(moving_enemy: Dictionary) -> bool:
 				ow.overwatch = false
 				fired = true
 				emit_signal("attack_played", ow.id, ow.cls, Vector2i(ow.x, ow.y), Vector2i(moving_enemy.x, moving_enemy.y), "")
-				await get_tree().create_timer(1.83 if ow.cls == "archer" else 0.80).timeout
+				await get_tree().create_timer(get_action_impact_delay(ow.cls, 2)).timeout
 				var res := GameLogic.resolve_attack(ow, moving_enemy, destroyed_walls, weather, is_night, rng)
 				emit_signal("floating_text", moving_enemy.x, moving_enemy.y, "OW: %s" % res.text, res.kind)
 				add_log("OVERWATCH! %s shoots %s: %s" % [ow.name, moving_enemy.name, res.text])
