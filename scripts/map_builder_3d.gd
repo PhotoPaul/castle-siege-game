@@ -686,7 +686,10 @@ func _backdrop_hill_height(wx: float, wz: float, board_w: float, board_h: float,
 	var dist_s := 0.0
 	if wz > board_h + 1.2:
 		dist_s = wz - (board_h + 1.2)
-	var d: float = max(dist_x, dist_s * 0.72)
+	var dist_n := 0.0
+	if wz < -5.2:
+		dist_n = -5.2 - wz
+	var d: float = max(max(dist_x, dist_s * 0.72), dist_n * 0.72)
 	if d <= 0.0:
 		return -0.2
 	var rise: float = clamp(d / 18.0, 0.0, 1.0)
