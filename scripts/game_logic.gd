@@ -124,12 +124,14 @@ static func is_elevated(x: int, y: int, destroyed_walls: Dictionary = {}) -> boo
 	var ch := terrain_char(x, y, destroyed_walls)
 	return ch == "#" or ch == "T" or ch == "^"
 
-static func blocks_los(x: int, y: int, destroyed_walls: Dictionary, burning: Dictionary, viewer_elevated: bool) -> bool:
+static func blocks_los(x: int, y: int, destroyed_walls: Dictionary, burning: Dictionary, viewer_elevated: bool, viewer_is_defender: bool = false) -> bool:
 	var ch := terrain_char(x, y, destroyed_walls)
 	var k := tile_key(x, y)
 	if burning.has(k):
 		return true
 	if ch == "#" or ch == "T":
+		return true
+	if ch == "G" and not viewer_is_defender and not viewer_elevated:
 		return true
 	if ch == "f":
 		return true
@@ -137,7 +139,7 @@ static func blocks_los(x: int, y: int, destroyed_walls: Dictionary, burning: Dic
 		return true
 	return false
 
-static func has_line_of_sight(from: Vector2i, to: Vector2i, destroyed_walls: Dictionary, burning: Dictionary) -> bool:
+static func has_line_of_sight(from: Vector2i, to: Vector2i, destroyed_walls: Dictionary, burning: Dictionary, viewer_is_defender: bool = false) -> bool:
 	if from == to:
 		return true
 	var viewer_elevated := is_elevated(from.x, from.y, destroyed_walls)
@@ -162,7 +164,7 @@ static func has_line_of_sight(from: Vector2i, to: Vector2i, destroyed_walls: Dic
 			cy += sy
 		if cx == x1 and cy == y1:
 			break
-		if blocks_los(cx, cy, destroyed_walls, burning, viewer_elevated):
+		if blocks_los(cx, cy, destroyed_walls, burning, viewer_elevated, viewer_is_defender):
 			return false
 	return true
 
