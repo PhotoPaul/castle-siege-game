@@ -566,7 +566,12 @@ func _add_fbx_anim(lib: AnimationLibrary, anim_name: String, fbx_path: String, s
 		if list.size() > 0:
 			var anim := ap.get_animation(list[0]).duplicate() as Animation
 			if anim != null:
-				if pos_scale != 1.0:
+				if anim_name == "heal":
+					# Strip vertical/root hip position track so medic never sinks into the ground while healing
+					for ti in range(anim.get_track_count() - 1, -1, -1):
+						if anim.track_get_type(ti) == Animation.TYPE_POSITION_3D:
+							anim.remove_track(ti)
+				elif pos_scale != 1.0:
 					for ti in range(anim.get_track_count()):
 						if anim.track_get_type(ti) == Animation.TYPE_POSITION_3D:
 							for ki in range(anim.track_get_key_count(ti)):
