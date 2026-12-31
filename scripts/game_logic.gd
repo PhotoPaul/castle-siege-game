@@ -347,7 +347,7 @@ static func unit_at(units: Array, x: int, y: int) -> Variant:
 	return null
 
 static func is_keep_tile(x: int, y: int) -> bool:
-	for k in KEEP_TILES:
+	for k in get_keep_tiles():
 		if k.x == x and k.y == y:
 			return true
 	return false

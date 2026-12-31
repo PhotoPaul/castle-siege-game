@@ -413,14 +413,14 @@ func _has_other_action(u: Dictionary) -> bool:
 	if attack_targets.size() > 0 or heal_targets.size() > 0:
 		return true
 	if u.cls == "ram" and gate_hp > 0:
-		for g: Vector2i in GameLogic.GATE_TILES:
+		for g: Vector2i in GameLogic.get_gate_tiles():
 			if GameLogic.manhattan(Vector2i(u.x, u.y), g) == 1:
 				return true
 	if u.cls == "catapult":
 		var any_ammo := int(u.ammo_types.get("boulder", 0)) + int(u.ammo_types.get("scatter", 0)) + int(u.ammo_types.get("fire", 0))
 		if any_ammo > 0:
 			if gate_hp > 0:
-				for g: Vector2i in GameLogic.GATE_TILES:
+				for g: Vector2i in GameLogic.get_gate_tiles():
 					var gd := GameLogic.manhattan(Vector2i(u.x, u.y), g)
 					if gd >= u.min_range and gd <= u.max_range:
 						return true
@@ -577,8 +577,9 @@ func ram_gate_selected() -> void:
 	var sel = get_selected_unit()
 	if sel == null or sel.acted or sel.cls != "ram" or gate_hp <= 0:
 		return
-	var gpos := GameLogic.GATE_TILES[0]
-	for gt in GameLogic.GATE_TILES:
+	var gtiles := GameLogic.get_gate_tiles()
+	var gpos := gtiles[0]
+	for gt in gtiles:
 		if GameLogic.manhattan(Vector2i(sel.x, sel.y), gt) < GameLogic.manhattan(Vector2i(sel.x, sel.y), gpos):
 			gpos = gt
 	sel.acted = true

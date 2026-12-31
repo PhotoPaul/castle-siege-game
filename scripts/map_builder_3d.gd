@@ -21,7 +21,7 @@ func setup(gs: GameState) -> void:
 	_gate_hp_lbl.modulate = Color(1.0, 0.88, 0.45)
 	_gate_hp_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_gate_hp_lbl.no_depth_test = true
-	_gate_hp_lbl.position = Vector3((GameLogic.GATE_TILES[0].x + 1.0) * tile_size, 1.45, (GameLogic.GATE_TILES[0].y + 0.5) * tile_size)
+	_gate_hp_lbl.position = Vector3((GameLogic.get_gate_tiles()[0].x + 1.0) * tile_size, 1.45, (GameLogic.get_gate_tiles()[0].y + 0.5) * tile_size)
 	add_child(_gate_hp_lbl)
 	_gs_connect()
 	sync_all()
@@ -34,8 +34,8 @@ func _gs_connect() -> void:
 	_game_state.oil_poured.connect(_play_oil_splash)
 
 func _play_oil_splash() -> void:
-	var gx: float = (GameLogic.GATE_TILES[0].x + 1.0) * tile_size
-	var gz: float = (GameLogic.GATE_TILES[0].y + 0.85) * tile_size
+	var gx: float = (GameLogic.get_gate_tiles()[0].x + 1.0) * tile_size
+	var gz: float = (GameLogic.get_gate_tiles()[0].y + 0.85) * tile_size
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	for i in range(14):
@@ -845,11 +845,11 @@ func sync_all() -> void:
 		return
 
 	if _gate_hp_lbl != null:
-		var gvis := _game_state.tile_visibility(GameLogic.GATE_TILES[0].x, GameLogic.GATE_TILES[0].y)
+		var gvis := _game_state.tile_visibility(GameLogic.get_gate_tiles()[0].x, GameLogic.get_gate_tiles()[0].y)
 		if gvis == "unexplored":
 			_gate_hp_lbl.visible = false
 		else:
-			var ghp: int = _game_state.gate_hp if gvis == "visible" else int(_game_state.tile_snapshot(GameLogic.GATE_TILES[0].x, GameLogic.GATE_TILES[0].y).gate_hp)
+			var ghp: int = _game_state.gate_hp if gvis == "visible" else int(_game_state.tile_snapshot(GameLogic.get_gate_tiles()[0].x, GameLogic.get_gate_tiles()[0].y).gate_hp)
 			_gate_hp_lbl.visible = ghp > 0
 			_gate_hp_lbl.text = "GATE %d/%d" % [ghp, _game_state.max_gate_hp]
 

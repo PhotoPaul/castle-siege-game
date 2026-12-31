@@ -710,7 +710,7 @@ func _refresh() -> void:
 		_btn_scatter.disabled = s_cnt <= 0
 		_btn_fire.disabled = f_cnt <= 0
 	var adj_gate := false
-	for g: Vector2i in GameLogic.GATE_TILES:
+	for g: Vector2i in GameLogic.get_gate_tiles():
 		if GameLogic.manhattan(Vector2i(u.x, u.y), g) == 1:
 			adj_gate = true
 	_btn_ram_gate.visible = can_act and u.cls == "ram" and _gs.gate_hp > 0 and adj_gate
