@@ -239,12 +239,24 @@ func select_tile(x: int, y: int) -> void:
 			var cx: int = start_x
 			var cy: int = start_y
 			var steps_taken := 0
+			var prev_x: int = start_x
+			var prev_y: int = start_y
 			while (cx != x or cy != y) and steps_taken < 32:
 				if cx != x:
 					cx += 1 if x > cx else -1
 				elif cy != y:
 					cy += 1 if y > cy else -1
+				var occ = GameLogic.unit_at(units, cx, cy)
+				if occ != null and occ.faction != sel.faction:
+					# Never step onto or stop on an enemy unit's tile
+					final_x = prev_x
+					final_y = prev_y
+					interrupted = true
+					spent_cost = mini(cost, steps_taken)
+					break
 				steps_taken += 1
+				prev_x = cx
+				prev_y = cy
 				sel.x = cx
 				sel.y = cy
 				_recompute_visibility()
