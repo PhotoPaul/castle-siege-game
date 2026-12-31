@@ -202,7 +202,7 @@ func _generate_map() -> void:
 	# 6. Village cottages clustered along the road outside the gate
 	var houses := 0
 	var v_start := cz1 + 2
-	var v_end := min(cz1 + 8, GRID - 4)
+	var v_end: int = min(cz1 + 8, GRID - 4)
 	for z in range(v_start, v_end + 1):
 		for x in range(3, GRID - 3):
 			if grid[z][x] != T.GRASS:
