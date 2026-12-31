@@ -115,6 +115,9 @@ func _ready() -> void:
 		hud.set_startup_log("Checking for updates...", "Contacting GitHub Pages asset manifest...")
 	add_child(asset_sync)
 
+	if not GameLogic.custom_map_rows.is_empty():
+		game_state.start_battle("attacker", "knight")
+
 func _setup_music() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
