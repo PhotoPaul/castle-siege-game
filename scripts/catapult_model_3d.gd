@@ -221,6 +221,7 @@ func _build_animations() -> void:
 	lib.add_animation("Reload_Winch", _make_reload_winch())
 	lib.add_animation("Fire", _make_fire())
 	anim_player.add_animation_library("", lib)
+	anim_player.speed_scale = 0.5
 
 func _make_idle_unloaded() -> Animation:
 	var a := Animation.new()
