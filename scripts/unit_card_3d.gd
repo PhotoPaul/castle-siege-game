@@ -52,6 +52,15 @@ func setup(unit: Dictionary, tile_world_pos: Vector3) -> void:
 		_setup_3d_model(unit.cls, unit.faction)
 	elif unit.cls == "ram":
 		_setup_ram_model(unit.faction)
+	elif unit.cls == "catapult":
+		_is_3d = true
+		sprite.visible = false
+		var cat := CatapultModel3D.new()
+		cat.rotation.y = PI if unit.faction == "player" else 0.0
+		add_child(cat)
+		cat.setup(unit.faction)
+		_model_root = cat
+		_anim_player = cat.anim_player
 
 	# Full-height click/tap hitbox so clicking anywhere on the vertical card selects/attacks it
 	hitbox = Area3D.new()

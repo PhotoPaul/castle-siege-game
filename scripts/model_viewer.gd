@@ -4,7 +4,7 @@ extends Node3D
 # Run directly without loading the game:
 #   Godot_v4.8-stable_win64.exe --path . res://scenes/model_viewer.tscn
 
-const MODELS := ["knight", "archer", "soldier", "medic", "ram"]
+const MODELS := ["knight", "archer", "soldier", "medic", "ram", "catapult"]
 
 var _cam: Camera3D
 var _yaw: float = 0.45
@@ -202,6 +202,25 @@ func _load_model(cls: String) -> void:
 		"max_ammo": 6 if cls == "archer" else 0,
 		"fire_shot": false,
 	}
+	if cls == "catapult":
+		var cat := CatapultModel3D.new()
+		_model_root.add_child(cat)
+		cat.setup("player")
+		_current_card = null
+		_info_label.text = "Loaded: Catapult\n(Wheels on Y=0, no base)"
+		var anim_list := cat.anim_player.get_animation_list()
+		for aname in anim_list:
+			var btn := Button.new()
+			btn.text = str(aname)
+			var full := str(aname)
+			btn.pressed.connect(func():
+				cat.anim_player.speed_scale = _speed_slider.value
+				cat.play_anim(full)
+				_info_label.text = "Model: Catapult\nPlaying: %s" % full
+			)
+			_anim_buttons.add_child(btn)
+		return
+
 	_current_card = UnitCard3D.new()
 	_model_root.add_child(_current_card)
 	_current_card.setup(fake_unit, Vector3.ZERO)
