@@ -319,10 +319,16 @@ func _on_play_this_map() -> void:
 		var cls: String = sp[2]
 		unit_list.append(GameLogic.make_unit("p_%d" % idx, cls.capitalize(), cls, "player", int(sp[0]), int(sp[1]), 0, false))
 		idx += 1
+	var has_captain := false
 	for sp in _last_def_spawns:
 		var cls: String = sp[2]
+		if not has_captain and (cls == "knight" or cls == "soldier"):
+			cls = "captain"
+			has_captain = true
 		unit_list.append(GameLogic.make_unit("e_%d" % idx, cls.capitalize(), cls, "enemy", int(sp[0]), int(sp[1]), 0, true))
 		idx += 1
+	if not has_captain and _last_def_spawns.size() > 0:
+		unit_list[unit_list.size() - 1]["cls"] = "captain"
 
 	GameLogic.COLS = GRID
 	GameLogic.ROWS = GRID

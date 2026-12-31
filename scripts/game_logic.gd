@@ -587,7 +587,7 @@ static func check_end(units: Array, role: String) -> String:
 			continue
 		if u.faction == "player":
 			besiegers += 1
-			if u.x == KEEP_POS.x and u.y == KEEP_POS.y:
+			if get_keep_tiles().has(Vector2i(u.x, u.y)):
 				seized_keep = true
 		elif u.faction == "enemy":
 			if u.cls != "messenger":
