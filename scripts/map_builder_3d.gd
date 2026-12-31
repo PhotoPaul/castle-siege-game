@@ -524,12 +524,12 @@ func _build_backdrop() -> void:
 	hill_mesh.material_override = hmat
 	backdrop.add_child(hill_mesh)
 
-	# Outer castle skyline behind row 0 (textured on all sides from uploaded castle sheet)
-	var stone_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_stone_wall.png", Color(0.95, 0.94, 0.92), 0.90, Vector3(0.55, 0.55, 0.55))
-	var dark_stone_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_stone_wall.png", Color(0.76, 0.74, 0.71), 0.92, Vector3(0.55, 0.55, 0.55))
-	var keep_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_keep_face.png", Color(0.96, 0.95, 0.93), 0.90, Vector3(0.45, 0.45, 0.45))
-	var roof_red_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_roof_red.png", Color(1.0, 0.94, 0.92), 0.84, Vector3(1.1, 1.1, 1.1))
-	var roof_slate_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_roof_brown.png", Color(1.0, 0.96, 0.92), 0.86, Vector3(0.85, 0.85, 0.85))
+	# Outer castle skyline behind row 0 (clean stone & shingle textures on all sides)
+	var stone_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_stone_wall.png", Color(0.95, 0.94, 0.92), 0.90, Vector3(0.50, 0.50, 0.50))
+	var dark_stone_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_stone_wall.png", Color(0.76, 0.74, 0.71), 0.92, Vector3(0.50, 0.50, 0.50))
+	var keep_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_stone_wall.png", Color(0.98, 0.97, 0.94), 0.90, Vector3(0.42, 0.42, 0.42))
+	var roof_red_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_roof_red.png", Color(1.0, 0.95, 0.92), 0.84, Vector3(0.90, 0.90, 0.90))
+	var roof_slate_mat := _make_castle_tex_mat("res://assets/textures/castle/castle_roof_brown.png", Color(1.0, 0.96, 0.92), 0.86, Vector3(0.75, 0.75, 0.75))
 	var wall_parts := [
 		[Vector3(center.x + 2.2, 2.2, -3.2), Vector3(3.4, 4.4, 2.6), keep_mat],
 		[Vector3(center.x - 1.4, 1.5, -2.6), Vector3(2.8, 3.0, 2.2), dark_stone_mat],
