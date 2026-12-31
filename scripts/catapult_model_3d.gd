@@ -202,12 +202,12 @@ func setup(faction: String = "player") -> void:
 	_build_animations()
 	play_anim("Idle_Unloaded")
 
-func play_anim(anim_name: String) -> void:
+func play_anim(anim_name: String, blend: float = 0.0) -> void:
 	if anim_player == null or not anim_player.has_animation(anim_name):
 		return
 	if loaded_stone != null:
 		loaded_stone.visible = (anim_name == "Idle_Loaded" or anim_name == "Reload_Winch")
-	anim_player.play(anim_name, 0.12)
+	anim_player.play(anim_name, blend)
 
 func _build_animations() -> void:
 	anim_player = AnimationPlayer.new()
