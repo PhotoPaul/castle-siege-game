@@ -23,6 +23,7 @@ func _ready() -> void:
 	_http = HTTPRequest.new()
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
+	emit_signal("status_message", "Checking for app update...", "Current version: %s" % APP_VERSION)
 	_http.request(API_URL, ["User-Agent: CastleSiege-Godot"])
 
 func _process(_delta: float) -> void:
@@ -52,6 +53,7 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 			return
 		var tag: String = str(data.get("tag_name", ""))
 		if tag == "" or not _is_newer_version(tag, APP_VERSION):
+			emit_signal("status_message", "App Update", "Up to date (%s)." % APP_VERSION)
 			return
 		var assets: Array = data.get("assets", [])
 		for a in assets:

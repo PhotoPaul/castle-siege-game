@@ -82,7 +82,11 @@ func _ready() -> void:
 	game_state.unit_focused.connect(func(x: int, y: int): camera_rig.focus_on_tile(x, y))
 
 	var updater := AppUpdater.new()
-	updater.status_message.connect(func(t: String, b: String): game_state.emit_signal("event_message", t, b))
+	updater.status_message.connect(func(t: String, b: String):
+		game_state.emit_signal("event_message", t, b)
+		if OS.get_name() == "Android":
+			hud.set_startup_log(t, "%s: %s" % [t, b])
+	)
 	add_child(updater)
 
 	var asset_sync := AssetSync.new()
