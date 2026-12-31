@@ -639,6 +639,10 @@ func _run_ai_turn() -> void:
 			var target: Dictionary = plan.target
 			var vis_any: bool = was_vis or is_unit_visible_to_human(target)
 			if vis_any:
+				var fx: int = u.x if was_vis else target.x
+				var fy: int = u.y if was_vis else target.y
+				emit_signal("unit_focused", fx, fy)
+				await get_tree().create_timer(0.30).timeout
 				var dist := GameLogic.manhattan(Vector2i(u.x, u.y), Vector2i(target.x, target.y))
 				var is_ranged: bool = (u.cls == "archer" or u.cls == "catapult") and dist > 1
 				var impact_delay: float = get_action_impact_delay(u.cls, dist, str(u.get("shot_mode", "")))
@@ -656,6 +660,7 @@ func _run_ai_turn() -> void:
 			u.y = to.y
 			var now_vis: bool = was_vis or is_unit_visible_to_human(u)
 			if now_vis:
+				emit_signal("unit_focused", u.x, u.y)
 				emit_signal("state_changed")
 				await get_tree().create_timer(0.65).timeout
 			var ow_fired := await _trigger_overwatch(u)
