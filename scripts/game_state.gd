@@ -463,25 +463,10 @@ var _ai_running: bool = false
 func _auto_select_next(delay_sec: float = 0.45) -> void:
 	if delay_sec > 0.0:
 		await get_tree().create_timer(delay_sec).timeout
-	var nxt: Dictionary = {}
-	for u in units:
-		if u.hp > 0 and u.faction == human_faction() and not u.acted and not u.routed:
-			nxt = u
-			break
-	if nxt.is_empty():
-		return
-	# Deselect while camera moves so accidental taps don't command the next unit
 	selected_unit_id = ""
 	reachable.clear()
 	reachable_costs.clear()
 	attack_targets.clear()
-	emit_signal("state_changed")
-	emit_signal("unit_focused", nxt.x, nxt.y)
-	await get_tree().create_timer(0.50).timeout
-	if _ai_running or nxt.hp <= 0 or nxt.acted:
-		return
-	selected_unit_id = nxt.id
-	_refresh_selection_overlays()
 	emit_signal("state_changed")
 
 func brace_selected() -> void:
