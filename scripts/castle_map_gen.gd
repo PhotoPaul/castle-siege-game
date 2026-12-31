@@ -19,6 +19,8 @@ var _world: Node3D
 var _info_label: Label
 var _rng := RandomNumberGenerator.new()
 var _last_grid: Array = []
+var _last_atk_spawns: Array = []
+var _last_def_spawns: Array = []
 
 # Grid cell types
 enum T { GRASS, HILL, WATER, WALL, TOWER, KEEP, GATE, ROAD, VILLAGE, FIELD_GOLD, FIELD_PLOW, FIELD_GREEN, FOREST }
@@ -284,19 +286,19 @@ func _generate_map() -> void:
 				placed += 1
 
 	_last_grid = grid
+	_last_atk_spawns = atk_spawns
+	_last_def_spawns = def_spawns
 	_render_grid(grid, elev)
 	_render_units(def_spawns, false)
 	_render_units(atk_spawns, true)
 	_info_label.text = "Seed: %d\nCastle: %dx%d\nHouses: %d | Fields: %d\nAtk: %d | Def: %d" % [seed_val, cw, ch, houses, fields, atk_spawns.size(), def_spawns.size()]
 
 func _on_play_this_map() -> void:
-	# Sample the generated 28x28 layout into GameLogic's playable 12x16 ASCII format
+	# Pass the full 28x28 generated layout 1:1 (no downsampling!)
 	var rows: Array = []
-	for ry in range(GameLogic.ROWS):
-		var gz: int = clampi(int(round(float(ry) / float(GameLogic.ROWS - 1) * float(GRID - 1))), 0, GRID - 1)
+	for gz in range(GRID):
 		var line := ""
-		for rx in range(GameLogic.COLS):
-			var gx: int = clampi(int(round(float(rx) / float(GameLogic.COLS - 1) * float(GRID - 1))), 0, GRID - 1)
+		for gx in range(GRID):
 			var t: int = _last_grid[gz][gx] if gz < _last_grid.size() and gx < _last_grid[gz].size() else T.GRASS
 			var ch := "."
 			match t:
@@ -310,7 +312,22 @@ func _on_play_this_map() -> void:
 				T.FOREST: ch = "F"
 			line += ch
 		rows.append(line)
+
+	var unit_list: Array = []
+	var idx := 0
+	for sp in _last_atk_spawns:
+		var cls: String = sp[2]
+		unit_list.append(GameLogic.make_unit("p_%d" % idx, cls.capitalize(), cls, "player", int(sp[0]), int(sp[1]), 0, false))
+		idx += 1
+	for sp in _last_def_spawns:
+		var cls: String = sp[2]
+		unit_list.append(GameLogic.make_unit("e_%d" % idx, cls.capitalize(), cls, "enemy", int(sp[0]), int(sp[1]), 0, true))
+		idx += 1
+
+	GameLogic.COLS = GRID
+	GameLogic.ROWS = GRID
 	GameLogic.custom_map_rows = rows
+	GameLogic.custom_units = unit_list
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _render_units(spawns: Array, is_attacker: bool) -> void:

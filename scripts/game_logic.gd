@@ -5,14 +5,15 @@ extends RefCounted
 # line-of-sight fog of war, and attacker/defender AIs.
 # Ported directly from client/src/game.ts (single-battle focus, no campaign).
 
-const COLS: int = 12
-const ROWS: int = 16
+static var COLS: int = 12
+static var ROWS: int = 16
 const RELIEF_TURN: int = 14
 const KEEP_POS := Vector2i(5, 0)
 const KEEP_TILES: Array[Vector2i] = [Vector2i(4, 0), Vector2i(5, 0), Vector2i(6, 0)]
 const GATE_TILES: Array[Vector2i] = [Vector2i(5, 4), Vector2i(6, 4)]
 
 static var custom_map_rows: Array = []
+static var custom_units: Array = []
 
 const MAP_ROWS: Array[String] = [
 	"CCCCKKKCCCCC",
@@ -309,6 +310,8 @@ static func make_unit(
 		return u_res
 
 static func create_initial_units(difficulty: String) -> Array:
+	if not custom_units.is_empty():
+		return custom_units.duplicate(true)
 	var diff_mod := -1 if difficulty == "squire" else (1 if difficulty == "warlord" else 0)
 	var units: Array = [
 		# Besiegers (player faction)
