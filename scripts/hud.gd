@@ -461,6 +461,13 @@ func _build_ui() -> void:
 	start_btn.pressed.connect(_on_start_pressed)
 	vbox.add_child(start_btn)
 
+	var exit_btn := Button.new()
+	exit_btn.text = "Exit"
+	exit_btn.custom_minimum_size = Vector2(200, 42)
+	_style_button(exit_btn, Color(0.56, 0.18, 0.18), Color(1.0, 0.78, 0.72, 0.85))
+	exit_btn.pressed.connect(func(): get_tree().quit())
+	vbox.add_child(exit_btn)
+
 	_stats_label = Label.new()
 	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_stats_label)
