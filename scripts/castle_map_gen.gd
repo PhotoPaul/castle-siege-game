@@ -352,7 +352,8 @@ func _on_play_this_map() -> void:
 		unit_list.append(GameLogic.make_unit("e_%d" % idx, cls.capitalize(), cls, "enemy", int(sp[0]), int(sp[1]), 0, true))
 		idx += 1
 	if not has_captain and _last_def_spawns.size() > 0:
-		unit_list[unit_list.size() - 1]["cls"] = "captain"
+		var last_sp = _last_def_spawns[_last_def_spawns.size() - 1]
+		unit_list[unit_list.size() - 1] = GameLogic.make_unit("e_%d" % (idx - 1), "Captain", "captain", "enemy", int(last_sp[0]), int(last_sp[1]), 0, true)
 
 	GameLogic.COLS = GRID
 	GameLogic.ROWS = GRID
