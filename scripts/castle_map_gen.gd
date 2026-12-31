@@ -23,7 +23,7 @@ var _last_atk_spawns: Array = []
 var _last_def_spawns: Array = []
 
 # Grid cell types
-enum T { GRASS, HILL, WATER, WALL, TOWER, KEEP, GATE, ROAD, VILLAGE, FIELD_GOLD, FIELD_PLOW, FIELD_GREEN, FOREST }
+enum T { GRASS, HILL, WATER, SHALLOW, WALL, TOWER, KEEP, GATE, ROAD, VILLAGE, FIELD_GOLD, FIELD_PLOW, FIELD_GREEN, FOREST }
 
 func _ready() -> void:
 	_setup_env()
@@ -208,6 +208,25 @@ func _generate_map() -> void:
 			rx = clampi(rx + step, 3, GRID - 4)
 			grid[z][rx] = T.ROAD
 
+	# 5b. Moat around outer castle perimeter with scarce shallow ford tiles
+	var moat_candidates: Array[Vector2i] = []
+	for x in range(cx0 - 1, cx1 + 2):
+		for mz in [cz0 - 1, cz1 + 1]:
+			if x >= 0 and x < GRID and mz >= 0 and mz < GRID and grid[mz][x] == T.GRASS:
+				grid[mz][x] = T.WATER
+				if mz == cz1 + 1 and x != gate_x:
+					moat_candidates.append(Vector2i(x, mz))
+	for z in range(cz0, cz1 + 1):
+		for mx in [cx0 - 1, cx1 + 1]:
+			if mx >= 0 and mx < GRID and z >= 0 and z < GRID and grid[z][mx] == T.GRASS:
+				grid[z][mx] = T.WATER
+				moat_candidates.append(Vector2i(mx, z))
+	# Leave exactly 2 scarce shallow crossing tiles for tactical ladder approaches
+	moat_candidates.shuffle()
+	for si in range(mini(2, moat_candidates.size())):
+		var sp: Vector2i = moat_candidates[si]
+		grid[sp.y][sp.x] = T.SHALLOW
+
 	# 6. Village cottages clustered along the road outside the gate
 	var houses := 0
 	var v_start := cz1 + 2
@@ -302,6 +321,8 @@ func _on_play_this_map() -> void:
 			var t: int = _last_grid[gz][gx] if gz < _last_grid.size() and gx < _last_grid[gz].size() else T.GRASS
 			var ch := "."
 			match t:
+				T.WATER: ch = "~"
+				T.SHALLOW: ch = "s"
 				T.WALL: ch = "#"
 				T.TOWER: ch = "T"
 				T.KEEP: ch = "K"
@@ -360,6 +381,8 @@ func _render_grid(grid: Array, elev: Array) -> void:
 	var roof_slate := _mat(Color(0.34, 0.38, 0.44), 0.86)
 	var roof_brown := _mat(Color(0.50, 0.36, 0.24), 0.88)
 	var road_mat := _mat(Color(0.58, 0.49, 0.36), 0.95)
+	var water_mat := _mat(Color(0.16, 0.38, 0.68), 0.35)
+	var shallow_mat := _mat(Color(0.28, 0.56, 0.72), 0.45)
 	var wood_mat := _mat(Color(0.42, 0.28, 0.16), 0.90)
 	var plaster_mat := _mat(Color(0.86, 0.82, 0.72), 0.92)
 	var gold_mat := _mat(Color(0.82, 0.68, 0.26), 0.94)
@@ -375,6 +398,10 @@ func _render_grid(grid: Array, elev: Array) -> void:
 			var base_mat := grass_mat
 			if t == T.ROAD:
 				base_mat = road_mat
+			elif t == T.WATER:
+				base_mat = water_mat
+			elif t == T.SHALLOW:
+				base_mat = shallow_mat
 			elif t == T.FIELD_GOLD:
 				base_mat = gold_mat
 			elif t == T.FIELD_PLOW:
