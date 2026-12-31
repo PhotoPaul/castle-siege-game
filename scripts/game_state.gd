@@ -222,9 +222,15 @@ func select_tile(x: int, y: int) -> void:
 		var world_dist: float = Vector2(x - sel.x, y - sel.y).length() * 1.2
 		var move_dur: float = clamp(world_dist / (1.15 if sel.cls == "ram" else 2.2), 0.95 if sel.cls == "ram" else 0.48, 4.2 if sel.cls == "ram" else 2.4)
 		var cost: int = max(1, int(reachable_costs.get(k, GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)))))
+		var is_march: bool = cost > int(sel.mov_left)
 		sel.x = x
 		sel.y = y
-		sel.mov_left = max(0, sel.mov_left - cost)
+		if is_march:
+			sel.mov_left = 0
+			sel.acted = true
+			emit_signal("floating_text", x, y, "MARCH", "buff")
+		else:
+			sel.mov_left = max(0, sel.mov_left - cost)
 		sel.stamina = max(0, sel.stamina - 4 * cost)
 		sel.braced = false
 		# Loot arrow pile if standing on one
@@ -272,8 +278,11 @@ func _refresh_selection_overlays() -> void:
 	var sel = get_selected_unit()
 	if sel == null or sel.faction != human_faction() or sel.acted:
 		return
-	reachable = GameLogic.reachable_tiles(sel, units, destroyed_walls, ladders, gate_hp)
-	reachable_costs = GameLogic.reachable_costs(sel, units, destroyed_walls, ladders, gate_hp)
+	reachable_costs = GameLogic.reachable_costs(sel, units, destroyed_walls, ladders, gate_hp, sel.mov_left + sel.mov)
+	reachable.clear()
+	for rk in reachable_costs.keys():
+		var parts := str(rk).split(",")
+		reachable.append(Vector2i(int(parts[0]), int(parts[1])))
 	attack_targets = GameLogic.targets_from(sel, units, destroyed_walls, burning, ladders, keep_hp)
 	if sel.cls == "medic" and sel.bandages > 0:
 		for u in units:

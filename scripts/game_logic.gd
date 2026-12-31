@@ -53,13 +53,13 @@ const TERRAIN: Dictionary = {
 }
 
 const CLASS_STATS: Dictionary = {
-	"soldier": {"hp": 22, "atk": 9, "armor": 3, "wear": 3, "mov": 3, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 4},
-	"knight": {"hp": 32, "atk": 13, "armor": 6, "wear": 4, "mov": 4, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 4},
+	"soldier": {"hp": 24, "atk": 9, "armor": 3, "wear": 3, "mov": 3, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 4},
+	"knight": {"hp": 34, "atk": 13, "armor": 6, "wear": 4, "mov": 2, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 4},
 	"archer": {"hp": 16, "atk": 9, "armor": 1, "wear": 2, "mov": 3, "min_range": 1, "max_range": 4, "ammo": 8, "vision": 5},
-	"captain": {"hp": 42, "atk": 15, "armor": 6, "wear": 5, "mov": 3, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 5},
-	"medic": {"hp": 16, "atk": 4, "armor": 1, "wear": 2, "mov": 3, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 4},
-	"ram": {"hp": 36, "atk": 18, "armor": 5, "wear": 4, "mov": 2, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 3},
-	"catapult": {"hp": 26, "atk": 16, "armor": 2, "wear": 3, "mov": 1, "min_range": 3, "max_range": 7, "ammo": 6, "vision": 4},
+	"captain": {"hp": 42, "atk": 15, "armor": 6, "wear": 5, "mov": 2, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 5},
+	"medic": {"hp": 16, "atk": 4, "armor": 1, "wear": 2, "mov": 4, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 4},
+	"ram": {"hp": 38, "atk": 18, "armor": 5, "wear": 4, "mov": 1, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 3},
+	"catapult": {"hp": 24, "atk": 16, "armor": 2, "wear": 3, "mov": 1, "min_range": 3, "max_range": 7, "ammo": 6, "vision": 4},
 	"tower": {"hp": 40, "atk": 7, "armor": 6, "wear": 5, "mov": 1, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 5},
 	"messenger": {"hp": 14, "atk": 5, "armor": 1, "wear": 2, "mov": 5, "min_range": 1, "max_range": 1, "ammo": -1, "vision": 5},
 }
@@ -417,11 +417,11 @@ static func reachable_tiles(unit: Dictionary, units: Array, destroyed_walls: Dic
 				queue.append({"x": nx, "y": ny, "cost": new_cost})
 	return result
 
-static func reachable_costs(unit: Dictionary, units: Array, destroyed_walls: Dictionary, ladders: Dictionary, gate_hp: int) -> Dictionary:
+static func reachable_costs(unit: Dictionary, units: Array, destroyed_walls: Dictionary, ladders: Dictionary, gate_hp: int, budget_override: int = -1) -> Dictionary:
 	var costs: Dictionary = {}
 	if unit.acted or unit.routed:
 		return costs
-	var max_mov: int = unit.mov_left
+	var max_mov: int = budget_override if budget_override >= 0 else unit.mov_left
 	if max_mov <= 0:
 		return costs
 	if unit.stamina < 30:

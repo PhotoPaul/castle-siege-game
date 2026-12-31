@@ -970,9 +970,12 @@ func sync_all() -> void:
 				cost_lbl.visible = false
 			elif _game_state.reachable.has(k):
 				hl.visible = true
-				hl.material_override = _make_mat(Color(0.22, 0.72, 0.98, 0.52))
+				var tile_cost: int = int(_game_state.reachable_costs.get(k, 0))
+				var sel_u = _game_state.get_selected_unit()
+				var is_march: bool = sel_u != null and tile_cost > int(sel_u.mov_left)
+				hl.material_override = _make_mat(Color(0.98, 0.68, 0.16, 0.56) if is_march else Color(0.22, 0.72, 0.98, 0.52))
 				hl.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				cost_lbl.text = str(_game_state.reachable_costs.get(k, ""))
+				cost_lbl.text = str(tile_cost) if tile_cost > 0 else ""
 				cost_lbl.visible = cost_lbl.text != ""
 			else:
 				hl.visible = false
