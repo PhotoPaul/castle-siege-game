@@ -205,6 +205,7 @@ func _load_model(cls: String) -> void:
 	_current_card = UnitCard3D.new()
 	_model_root.add_child(_current_card)
 	_current_card.setup(fake_unit, Vector3.ZERO)
+	_current_card.update_from_unit(fake_unit, Vector3.ZERO, false, true)
 	# Hide 2D bars & status badges for cleaner inspection
 	if _current_card.bars_sprite != null:
 		_current_card.bars_sprite.visible = false
