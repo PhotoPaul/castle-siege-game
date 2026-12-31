@@ -310,7 +310,7 @@ func _terrain_texture_path(ch: String) -> String:
 func _build_grid() -> void:
 	for y in range(GameLogic.ROWS):
 		for x in range(GameLogic.COLS):
-			var ch := GameLogic.MAP_ROWS[y][x]
+			var ch := GameLogic.tile_at(x, y)
 			var root := Node3D.new()
 			root.position = Vector3((x + 0.5) * tile_size, 0.0, (y + 0.5) * tile_size)
 			add_child(root)
