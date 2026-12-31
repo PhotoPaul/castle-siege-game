@@ -116,6 +116,14 @@ func _setup_ui() -> void:
 	new_btn.pressed.connect(_generate_map)
 	vbox.add_child(new_btn)
 
+	var play_btn := Button.new()
+	play_btn.text = "Play This Map"
+	play_btn.custom_minimum_size = Vector2(180, 38)
+	play_btn.pressed.connect(func():
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
+	)
+	vbox.add_child(play_btn)
+
 	var reset_btn := Button.new()
 	reset_btn.text = "Reset Camera"
 	reset_btn.pressed.connect(func():
@@ -246,8 +254,56 @@ func _generate_map() -> void:
 			if (edge_dist <= 2 and _rng.randf() < 0.48) or (z < cz0 and _rng.randf() < 0.35):
 				grid[z][x] = T.FOREST
 
+	# 9. Balanced starting armies
+	var def_spawns := []
+	var atk_spawns := []
+	# Defenders: archers on south wall & towers, infantry in bailey/gate, medic near keep
+	for x in range(cx0, cx1 + 1):
+		if grid[cz1][x] == T.TOWER:
+			def_spawns.append([x, cz1, "archer", castle_elev + 2.15])
+		elif grid[cz1][x] == T.WALL and def_spawns.size() < 4:
+			def_spawns.append([x, cz1, "archer", castle_elev + 1.45])
+	for x in range(cx0 + 1, cx1):
+		if grid[cz1 - 1][x] == T.GRASS and def_spawns.size() < 7:
+			def_spawns.append([x, cz1 - 1, "knight" if def_spawns.size() % 2 == 0 else "soldier", castle_elev + 0.15])
+	if grid[kz0 + kh][kx0] == T.GRASS:
+		def_spawns.append([kx0, kz0 + kh, "medic", castle_elev + 0.15])
+
+	# Attackers: vanguard on southern road/open grass, siege (ram + catapult) on road, archers on flanks
+	var atk_row := mini(GRID - 4, cz1 + 7)
+	var atk_classes := ["ram", "catapult", "knight", "knight", "soldier", "soldier", "archer", "archer", "medic"]
+	var placed := 0
+	for z in range(atk_row, GRID - 2):
+		if placed >= atk_classes.size():
+			break
+		for off in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
+			if placed >= atk_classes.size():
+				break
+			var ax: int = clampi(gate_x + off, 2, GRID - 3)
+			if grid[z][ax] == T.GRASS or grid[z][ax] == T.ROAD:
+				atk_spawns.append([ax, z, atk_classes[placed], 0.12])
+				placed += 1
+
 	_render_grid(grid, elev)
-	_info_label.text = "Seed: %d\nCastle: %dx%d\nHouses: %d | Fields: %d" % [seed_val, cw, ch, houses, fields]
+	_render_units(def_spawns, false)
+	_render_units(atk_spawns, true)
+	_info_label.text = "Seed: %d\nCastle: %dx%d\nHouses: %d | Fields: %d\nAtk: %d | Def: %d" % [seed_val, cw, ch, houses, fields, atk_spawns.size(), def_spawns.size()]
+
+func _render_units(spawns: Array, is_attacker: bool) -> void:
+	var base_mat := _mat(Color(0.20, 0.52, 0.96) if is_attacker else Color(0.92, 0.24, 0.22), 0.5)
+	var body_mat := _mat(Color(0.32, 0.62, 0.98) if is_attacker else Color(0.95, 0.36, 0.32), 0.55)
+	var siege_mat := _mat(Color(0.46, 0.30, 0.16), 0.85)
+	for sp in spawns:
+		var ux: float = float(sp[0]) + 0.5
+		var uz: float = float(sp[1]) + 0.5
+		var cls: String = sp[2]
+		var uy: float = float(sp[3])
+		_world.add_child(_cyl(0.38, 0.40, 0.06, 12, base_mat, Vector3(ux, uy + 0.03, uz)))
+		if cls == "ram" or cls == "catapult":
+			_world.add_child(_box(Vector3(0.55, 0.36, 0.72), siege_mat, Vector3(ux, uy + 0.24, uz)))
+		else:
+			_world.add_child(_cyl(0.16, 0.20, 0.62, 8, body_mat, Vector3(ux, uy + 0.37, uz)))
+			_world.add_child(_cyl(0.12, 0.12, 0.20, 8, body_mat, Vector3(ux, uy + 0.76, uz)))
 
 func _render_grid(grid: Array, elev: Array) -> void:
 	var grass_mat := _mat(Color(0.36, 0.56, 0.25), 0.94)
