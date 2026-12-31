@@ -325,6 +325,13 @@ func _build_grid() -> void:
 
 			var prop := _build_prop(ch)
 			if prop != null:
+				if ch == "#":
+					var wchars := ["#", "T", "G"]
+					var has_ns: bool = wchars.has(GameLogic.terrain_char(x, y - 1)) or wchars.has(GameLogic.terrain_char(x, y + 1))
+					var has_ew: bool = wchars.has(GameLogic.terrain_char(x - 1, y)) or wchars.has(GameLogic.terrain_char(x + 1, y))
+					if has_ns and not has_ew:
+						var east_out: bool = GameLogic.terrain_char(x + 1, y) in ["~", "s", ".", "f", "F"]
+						prop.rotation.y = PI * 0.5 if east_out else -PI * 0.5
 				root.add_child(prop)
 
 			# Tile selection / reachable / attack highlight
