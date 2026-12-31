@@ -189,7 +189,13 @@ func select_tile(x: int, y: int) -> void:
 			ram_gate_selected()
 			return
 		if sel.cls == "catapult" and sel.ammo != 0 and gdist >= sel.min_range and gdist <= sel.max_range:
-			_catapult_attack_gate(sel, Vector2i(x, y))
+			if pending_attack_target_id == "__GATE__":
+				pending_attack_target_id = ""
+				_catapult_attack_gate(sel, Vector2i(x, y))
+			else:
+				pending_attack_target_id = "__GATE__"
+				emit_signal("floating_text", x, y, "TAP TO FIRE", "warn")
+				emit_signal("state_changed")
 			return
 
 	# Attack: first tap opens combat forecast; tapping same target again confirms
