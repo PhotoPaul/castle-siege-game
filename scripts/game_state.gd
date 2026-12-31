@@ -223,12 +223,53 @@ func select_tile(x: int, y: int) -> void:
 		var move_dur: float = clamp(world_dist / (1.15 if sel.cls == "ram" else 2.2), 0.95 if sel.cls == "ram" else 0.48, 4.2 if sel.cls == "ram" else 2.4)
 		var cost: int = max(1, int(reachable_costs.get(k, GameLogic.manhattan(Vector2i(sel.x, sel.y), Vector2i(x, y)))))
 		var is_march: bool = cost > int(sel.mov_left)
-		sel.x = x
-		sel.y = y
-		if is_march:
+		var start_x: int = sel.x
+		var start_y: int = sel.y
+		var seen_before: Dictionary = {}
+		for eu in units:
+			if eu.hp > 0 and eu.faction != human_faction() and is_unit_visible_to_human(eu):
+				seen_before[eu.id] = true
+		var final_x: int = x
+		var final_y: int = y
+		var interrupted := false
+		var spent_cost: int = cost
+		# Step along path for multi-tile moves and halt if a hidden enemy enters line of sight
+		var mdist := GameLogic.manhattan(Vector2i(start_x, start_y), Vector2i(x, y))
+		if mdist >= 2:
+			var cx: int = start_x
+			var cy: int = start_y
+			var steps_taken := 0
+			while (cx != x or cy != y) and steps_taken < 32:
+				if cx != x:
+					cx += 1 if x > cx else -1
+				elif cy != y:
+					cy += 1 if y > cy else -1
+				steps_taken += 1
+				sel.x = cx
+				sel.y = cy
+				_recompute_visibility()
+				var spotted := false
+				for eu in units:
+					if eu.hp > 0 and eu.faction != human_faction() and not seen_before.has(eu.id) and is_unit_visible_to_human(eu):
+						spotted = true
+						break
+				if spotted and (cx != x or cy != y):
+					final_x = cx
+					final_y = cy
+					interrupted = true
+					spent_cost = mini(cost, steps_taken)
+					break
+		sel.x = final_x
+		sel.y = final_y
+		if interrupted:
+			sel.mov_left = max(0, sel.mov_left - spent_cost)
+			sel.acted = false
+			emit_signal("floating_text", final_x, final_y, "SPOTTED!", "warn")
+			add_log("%s stops — enemy spotted!" % sel.name)
+		elif is_march:
 			sel.mov_left = 0
 			sel.acted = true
-			emit_signal("floating_text", x, y, "MARCH", "buff")
+			emit_signal("floating_text", final_x, final_y, "MARCH", "buff")
 		else:
 			sel.mov_left = max(0, sel.mov_left - cost)
 		sel.stamina = max(0, sel.stamina - 4 * cost)
