@@ -335,7 +335,7 @@ func _refresh_selection_overlays() -> void:
 	reachable.clear()
 	for rk in reachable_costs.keys():
 		reachable[rk] = true
-	attack_targets = GameLogic.targets_from(sel, units, destroyed_walls, burning, ladders, keep_hp)
+	attack_targets = GameLogic.targets_from(sel, units, destroyed_walls, burning, ladders, keep_hp).filter(func(t): return is_unit_visible_to_human(t))
 	if sel.cls == "medic" and sel.bandages > 0:
 		for u in units:
 			if u.hp > 0 and u.faction == human_faction() and u.id != sel.id:

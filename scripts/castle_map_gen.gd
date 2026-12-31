@@ -23,7 +23,7 @@ var _last_atk_spawns: Array = []
 var _last_def_spawns: Array = []
 
 # Grid cell types
-enum T { GRASS, HILL, WATER, SHALLOW, WALL, TOWER, KEEP, GATE, ROAD, VILLAGE, FIELD_GOLD, FIELD_PLOW, FIELD_GREEN, FOREST }
+enum T { GRASS, COURTYARD, HILL, WATER, SHALLOW, WALL, TOWER, KEEP, GATE, ROAD, VILLAGE, FIELD_GOLD, FIELD_PLOW, FIELD_GREEN, FOREST }
 
 func _ready() -> void:
 	_setup_env()
@@ -170,6 +170,8 @@ func _generate_map() -> void:
 	for z in range(cz0, cz1 + 1):
 		for x in range(cx0, cx1 + 1):
 			elev[z][x] = castle_elev
+			if z > cz0 and z < cz1 and x > cx0 and x < cx1:
+				grid[z][x] = T.COURTYARD
 
 	# 2. Curtain walls & corner towers
 	for x in range(cx0, cx1 + 1):
@@ -321,6 +323,7 @@ func _on_play_this_map() -> void:
 			var t: int = _last_grid[gz][gx] if gz < _last_grid.size() and gx < _last_grid[gz].size() else T.GRASS
 			var ch := "."
 			match t:
+				T.COURTYARD: ch = "C"
 				T.WATER: ch = "~"
 				T.SHALLOW: ch = "s"
 				T.WALL: ch = "#"

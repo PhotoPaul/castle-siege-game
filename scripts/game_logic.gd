@@ -78,7 +78,7 @@ static func in_bounds(x: int, y: int) -> bool:
 	return x >= 0 and x < COLS and y >= 0 and y < ROWS
 
 static func is_gate_tile(x: int, y: int) -> bool:
-	return GATE_TILES.has(Vector2i(x, y))
+	return get_gate_tiles().has(Vector2i(x, y))
 
 static func inside_castle(x: int, y: int) -> bool:
 	return x >= 0 and x < COLS and y >= 0 and y < 4
