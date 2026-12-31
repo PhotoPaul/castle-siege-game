@@ -18,6 +18,7 @@ var _panning := false
 var _world: Node3D
 var _info_label: Label
 var _rng := RandomNumberGenerator.new()
+var _last_grid: Array = []
 
 # Grid cell types
 enum T { GRASS, HILL, WATER, WALL, TOWER, KEEP, GATE, ROAD, VILLAGE, FIELD_GOLD, FIELD_PLOW, FIELD_GREEN, FOREST }
@@ -119,9 +120,7 @@ func _setup_ui() -> void:
 	var play_btn := Button.new()
 	play_btn.text = "Play This Map"
 	play_btn.custom_minimum_size = Vector2(180, 38)
-	play_btn.pressed.connect(func():
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
-	)
+	play_btn.pressed.connect(_on_play_this_map)
 	vbox.add_child(play_btn)
 
 	var reset_btn := Button.new()
@@ -284,10 +283,35 @@ func _generate_map() -> void:
 				atk_spawns.append([ax, z, atk_classes[placed], 0.12])
 				placed += 1
 
+	_last_grid = grid
 	_render_grid(grid, elev)
 	_render_units(def_spawns, false)
 	_render_units(atk_spawns, true)
 	_info_label.text = "Seed: %d\nCastle: %dx%d\nHouses: %d | Fields: %d\nAtk: %d | Def: %d" % [seed_val, cw, ch, houses, fields, atk_spawns.size(), def_spawns.size()]
+
+func _on_play_this_map() -> void:
+	# Sample the generated 28x28 layout into GameLogic's playable 12x16 ASCII format
+	var rows: Array = []
+	for ry in range(GameLogic.ROWS):
+		var gz: int = clampi(int(round(float(ry) / float(GameLogic.ROWS - 1) * float(GRID - 1))), 0, GRID - 1)
+		var line := ""
+		for rx in range(GameLogic.COLS):
+			var gx: int = clampi(int(round(float(rx) / float(GameLogic.COLS - 1) * float(GRID - 1))), 0, GRID - 1)
+			var t: int = _last_grid[gz][gx] if gz < _last_grid.size() and gx < _last_grid[gz].size() else T.GRASS
+			var ch := "."
+			match t:
+				T.WALL: ch = "#"
+				T.TOWER: ch = "T"
+				T.KEEP: ch = "K"
+				T.GATE: ch = "G"
+				T.ROAD: ch = "r"
+				T.VILLAGE: ch = "v"
+				T.FIELD_GOLD, T.FIELD_PLOW, T.FIELD_GREEN: ch = "f"
+				T.FOREST: ch = "F"
+			line += ch
+		rows.append(line)
+	GameLogic.custom_map_rows = rows
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _render_units(spawns: Array, is_attacker: bool) -> void:
 	var base_mat := _mat(Color(0.20, 0.52, 0.96) if is_attacker else Color(0.92, 0.24, 0.22), 0.5)

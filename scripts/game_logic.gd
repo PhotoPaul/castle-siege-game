@@ -12,6 +12,8 @@ const KEEP_POS := Vector2i(5, 0)
 const KEEP_TILES: Array[Vector2i] = [Vector2i(4, 0), Vector2i(5, 0), Vector2i(6, 0)]
 const GATE_TILES: Array[Vector2i] = [Vector2i(5, 4), Vector2i(6, 4)]
 
+static var custom_map_rows: Array = []
+
 const MAP_ROWS: Array[String] = [
 	"CCCCKKKCCCCC",
 	"CCCCCCCCCCCC",
@@ -86,6 +88,8 @@ static func terrain_char(x: int, y: int, destroyed_walls: Dictionary = {}) -> St
 	var k := tile_key(x, y)
 	if destroyed_walls.has(k):
 		return "R"
+	if custom_map_rows.size() == ROWS:
+		return str(custom_map_rows[y])[x]
 	return MAP_ROWS[y][x]
 
 static func terrain_info(ch: String) -> Dictionary:
