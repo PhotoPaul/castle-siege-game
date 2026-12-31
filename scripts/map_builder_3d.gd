@@ -513,60 +513,61 @@ func _build_backdrop() -> void:
 	hill_mesh.material_override = hmat
 	backdrop.add_child(hill_mesh)
 
-	# Outer castle skyline behind row 0 (keep, towers, red/slate roofs)
-	var stone_mat := _make_mat(Color(0.68, 0.65, 0.60), 0.92)
-	var dark_stone_mat := _make_mat(Color(0.50, 0.49, 0.47), 0.92)
-	var roof_red_mat := _make_mat(Color(0.76, 0.28, 0.22), 0.88)
-	var roof_slate_mat := _make_mat(Color(0.38, 0.42, 0.48), 0.88)
-	var wall_parts := [
-		[Vector3(center.x + 2.2, 2.2, -3.2), Vector3(3.4, 4.4, 2.6), stone_mat],
-		[Vector3(center.x - 1.4, 1.5, -2.6), Vector3(2.8, 3.0, 2.2), dark_stone_mat],
-		[Vector3(center.x - 4.8, 1.4, -2.2), Vector3(1.8, 2.8, 1.8), stone_mat],
-		[Vector3(center.x + 5.8, 1.5, -2.2), Vector3(1.8, 3.0, 1.8), stone_mat],
-		[Vector3(-0.6, 1.3, -1.8), Vector3(1.6, 2.6, 1.6), stone_mat],
-		[Vector3(board_w + 0.6, 1.3, -1.8), Vector3(1.6, 2.6, 1.6), stone_mat],
-		[Vector3(center.x, 1.0, -4.4), Vector3(board_w + 1.8, 2.0, 0.8), dark_stone_mat],
-		# Perpendicular side curtain walls (areas 2 & 3) enclosing the courtyard
-		[Vector3(0.05, 0.52, 1.75), Vector3(0.75, 1.04, 7.2), stone_mat],
-		[Vector3(board_w - 0.05, 0.52, 1.75), Vector3(0.75, 1.04, 7.2), stone_mat],
-	]
-	for wp in wall_parts:
-		var m := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = wp[1]
-		m.mesh = bm
-		m.position = wp[0]
-		m.material_override = wp[2]
-		backdrop.add_child(m)
-	# Battlements along both perpendicular side walls
-	for sx in [0.05, board_w - 0.05]:
-		for bi in range(8):
-			var merlon := MeshInstance3D.new()
-			var mm := BoxMesh.new()
-			mm.size = Vector3(0.32, 0.28, 0.44)
-			merlon.mesh = mm
-			merlon.position = Vector3(sx, 1.16, -1.2 + bi * 0.88)
-			merlon.material_override = stone_mat
-			backdrop.add_child(merlon)
-	var roof_specs := [
-		[Vector3(center.x + 2.2, 4.9, -3.2), 2.3, 1.4, roof_slate_mat],
-		[Vector3(center.x - 4.8, 3.35, -2.2), 1.35, 1.3, roof_red_mat],
-		[Vector3(center.x + 5.8, 3.55, -2.2), 1.35, 1.3, roof_red_mat],
-		[Vector3(-0.6, 3.15, -1.8), 1.25, 1.2, roof_red_mat],
-		[Vector3(board_w + 0.6, 3.15, -1.8), 1.25, 1.2, roof_red_mat],
-	]
-	for rs in roof_specs:
-		var r := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = rs[1]
-		cm.height = rs[2]
-		cm.radial_segments = 4
-		r.mesh = cm
-		r.position = rs[0]
-		r.rotation_degrees = Vector3(0, 45, 0)
-		r.material_override = rs[3]
-		backdrop.add_child(r)
+	# Outer castle skyline behind row 0 (only for the default siege map; custom generated maps are self-contained)
+	if GameLogic.custom_map_rows.is_empty():
+		var stone_mat := _make_mat(Color(0.68, 0.65, 0.60), 0.92)
+		var dark_stone_mat := _make_mat(Color(0.50, 0.49, 0.47), 0.92)
+		var roof_red_mat := _make_mat(Color(0.76, 0.28, 0.22), 0.88)
+		var roof_slate_mat := _make_mat(Color(0.38, 0.42, 0.48), 0.88)
+		var wall_parts := [
+			[Vector3(center.x + 2.2, 2.2, -3.2), Vector3(3.4, 4.4, 2.6), stone_mat],
+			[Vector3(center.x - 1.4, 1.5, -2.6), Vector3(2.8, 3.0, 2.2), dark_stone_mat],
+			[Vector3(center.x - 4.8, 1.4, -2.2), Vector3(1.8, 2.8, 1.8), stone_mat],
+			[Vector3(center.x + 5.8, 1.5, -2.2), Vector3(1.8, 3.0, 1.8), stone_mat],
+			[Vector3(-0.6, 1.3, -1.8), Vector3(1.6, 2.6, 1.6), stone_mat],
+			[Vector3(board_w + 0.6, 1.3, -1.8), Vector3(1.6, 2.6, 1.6), stone_mat],
+			[Vector3(center.x, 1.0, -4.4), Vector3(board_w + 1.8, 2.0, 0.8), dark_stone_mat],
+			# Perpendicular side curtain walls (areas 2 & 3) enclosing the courtyard
+			[Vector3(0.05, 0.52, 1.75), Vector3(0.75, 1.04, 7.2), stone_mat],
+			[Vector3(board_w - 0.05, 0.52, 1.75), Vector3(0.75, 1.04, 7.2), stone_mat],
+		]
+		for wp in wall_parts:
+			var m := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = wp[1]
+			m.mesh = bm
+			m.position = wp[0]
+			m.material_override = wp[2]
+			backdrop.add_child(m)
+		# Battlements along both perpendicular side walls
+		for sx in [0.05, board_w - 0.05]:
+			for bi in range(8):
+				var merlon := MeshInstance3D.new()
+				var mm := BoxMesh.new()
+				mm.size = Vector3(0.32, 0.28, 0.44)
+				merlon.mesh = mm
+				merlon.position = Vector3(sx, 1.16, -1.2 + bi * 0.88)
+				merlon.material_override = stone_mat
+				backdrop.add_child(merlon)
+		var roof_specs := [
+			[Vector3(center.x + 2.2, 4.9, -3.2), 2.3, 1.4, roof_slate_mat],
+			[Vector3(center.x - 4.8, 3.35, -2.2), 1.35, 1.3, roof_red_mat],
+			[Vector3(center.x + 5.8, 3.55, -2.2), 1.35, 1.3, roof_red_mat],
+			[Vector3(-0.6, 3.15, -1.8), 1.25, 1.2, roof_red_mat],
+			[Vector3(board_w + 0.6, 3.15, -1.8), 1.25, 1.2, roof_red_mat],
+		]
+		for rs in roof_specs:
+			var r := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.0
+			cm.bottom_radius = rs[1]
+			cm.height = rs[2]
+			cm.radial_segments = 4
+			r.mesh = cm
+			r.position = rs[0]
+			r.rotation_degrees = Vector3(0, 45, 0)
+			r.material_override = rs[3]
+			backdrop.add_child(r)
 
 	# Low-poly puffy white clouds in the blue sky behind the castle
 	var cloud_mat := _make_mat(Color(0.95, 0.97, 0.99), 0.98)

@@ -92,6 +92,26 @@ static func terrain_char(x: int, y: int, destroyed_walls: Dictionary = {}) -> St
 		return str(custom_map_rows[y])[x]
 	return MAP_ROWS[y][x]
 
+static func get_keep_tiles() -> Array[Vector2i]:
+	if custom_map_rows.is_empty():
+		return KEEP_TILES
+	var out: Array[Vector2i] = []
+	for y in range(ROWS):
+		for x in range(COLS):
+			if terrain_char(x, y) == "K":
+				out.append(Vector2i(x, y))
+	return out if out.size() > 0 else KEEP_TILES
+
+static func get_gate_tiles() -> Array[Vector2i]:
+	if custom_map_rows.is_empty():
+		return GATE_TILES
+	var out: Array[Vector2i] = []
+	for y in range(ROWS):
+		for x in range(COLS):
+			if terrain_char(x, y) == "G":
+				out.append(Vector2i(x, y))
+	return out if out.size() > 0 else GATE_TILES
+
 static func terrain_info(ch: String) -> Dictionary:
 	return TERRAIN.get(ch, TERRAIN["."])
 
