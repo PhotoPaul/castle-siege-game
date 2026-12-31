@@ -662,7 +662,14 @@ func _refresh() -> void:
 	# Show combat forecast if a target is pending
 	var sel_u = _gs.get_selected_unit()
 	var tgt_u = _gs.get_pending_target()
-	if sel_u != null and tgt_u != null:
+	if sel_u != null and _gs.pending_attack_target_id == "__GATE__":
+		var mode := str(sel_u.get("shot_mode", "boulder"))
+		var est_dmg := 14 if mode == "boulder" else (4 if mode == "scatter" else 6)
+		_forecast_label.text = "%s -> Gate [%s]\nGate HP: %d/%d | Est. DMG: %d" % [
+			sel_u.name, mode.capitalize(), _gs.gate_hp, _gs.max_gate_hp, est_dmg
+		]
+		_forecast_panel.visible = true
+	elif sel_u != null and tgt_u != null:
 		var fc := GameLogic.forecast_attack(sel_u, tgt_u, _gs.destroyed_walls, _gs.weather, _gs.is_night)
 		var weap_txt := " [%s]" % fc.weapon if fc.weapon != "" else ""
 		_forecast_label.text = "%s -> %s%s\nHit: %d%% | Block: %d%% | Crit: %d%% | Est. DMG: %d (ARM %d)" % [

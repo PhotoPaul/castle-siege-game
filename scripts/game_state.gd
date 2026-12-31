@@ -71,9 +71,12 @@ func get_pending_target() -> Variant:
 
 func confirm_pending_attack() -> void:
 	var sel = get_selected_unit()
+	var pid := pending_attack_target_id
 	var tgt = get_pending_target()
 	pending_attack_target_id = ""
-	if sel != null and tgt != null:
+	if sel != null and pid == "__GATE__":
+		_catapult_attack_gate(sel, GameLogic.get_gate_tiles()[0])
+	elif sel != null and tgt != null:
 		_perform_attack(sel, tgt)
 	else:
 		emit_signal("state_changed")
@@ -194,7 +197,6 @@ func select_tile(x: int, y: int) -> void:
 				_catapult_attack_gate(sel, Vector2i(x, y))
 			else:
 				pending_attack_target_id = "__GATE__"
-				emit_signal("floating_text", x, y, "TAP TO FIRE", "warn")
 				emit_signal("state_changed")
 			return
 
