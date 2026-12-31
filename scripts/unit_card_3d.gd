@@ -211,7 +211,8 @@ func update_from_unit(unit: Dictionary, tile_world_pos: Vector3, is_selected: bo
 			_move_tween.kill()
 		var travel_dir := tile_world_pos - position
 		var travel_dist := travel_dir.length()
-		var move_dur: float = clamp(travel_dist / (1.15 if _is_ram else 2.2), 0.95 if _is_ram else 0.48, 4.2 if _is_ram else 2.4)
+		var is_heavy := _is_ram or _is_catapult
+		var move_dur: float = clamp(travel_dist / (1.15 if is_heavy else 2.2), 0.95 if is_heavy else 0.48, 4.2 if is_heavy else 2.4)
 		if _is_3d and _model_root != null:
 			if travel_dist > 0.01:
 				_model_root.rotation.y = atan2(travel_dir.x, travel_dir.z)
